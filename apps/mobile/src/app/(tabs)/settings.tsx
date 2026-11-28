@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
 import { Fragment, type ReactNode } from "react";
 import {
@@ -6,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   View,
-  type ViewProps,
 } from "react-native";
 import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { Textarea } from "@/components/ui/textarea";
-import { TIMER_PAGE } from "@/constants/pages";
 import {
   BEHAVIOR_OPTIONS,
   SETTINGS_LINKS,
@@ -25,16 +24,8 @@ import {
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/utils/cn";
 
-export interface SettingsPageProps extends Omit<ViewProps, "children"> {
-  handleChangePage: (page: number) => void;
-}
-
-function SettingsPage({
-  collapsable = false,
-  className,
-  handleChangePage,
-  ...props
-}: SettingsPageProps) {
+function SettingsScreen() {
+  const router = useRouter();
   const {
     handleChangeBehavior,
     handleChangeObjective,
@@ -46,11 +37,7 @@ function SettingsPage({
   } = useSettings();
 
   return (
-    <View
-      className={cn("flex-1 px-6 pt-2 pb-2", className)}
-      collapsable={collapsable}
-      {...props}
-    >
+    <View className="flex-1 px-6 pt-2 pb-2">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
@@ -61,7 +48,7 @@ function SettingsPage({
             <Text className="font-semibold text-lg">設定</Text>
             <PageHeaderIconButton
               accessibilityLabel="タイマー画面に移動"
-              onPress={() => handleChangePage(TIMER_PAGE.page)}
+              onPress={() => router.navigate("/")}
             >
               <Icon as={ChevronRight} className="size-5 text-ring" />
             </PageHeaderIconButton>
@@ -202,4 +189,4 @@ function LinkRow({ label, onClick }: LinkRowProps) {
   );
 }
 
-export default SettingsPage;
+export default SettingsScreen;

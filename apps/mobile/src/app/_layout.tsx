@@ -1,3 +1,5 @@
+// uuid の v7 が使う crypto.getRandomValues を、他のモジュールより先に用意する
+import "react-native-get-random-values";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "expo-router/react-navigation";
 import "../global.css";
@@ -18,7 +20,7 @@ import { NAV_THEME } from "@/theme";
 preventAutoHideAsync();
 
 export const unstable_settings = {
-  anchor: "index",
+  anchor: "(tabs)",
 };
 
 export default function RootLayout() {
@@ -62,7 +64,7 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <TimerProvider>
               <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
                 <Stack.Screen
                   name="timer-picker-modal"
                   options={{
