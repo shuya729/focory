@@ -14,7 +14,7 @@ const app = new Hono<{
   .use(logger())
   .use(apiCors)
   .use(withClients)
-  .on(["POST", "GET"], "/auth/*", (c) => c.get("ac").handler(c.req.raw))
+  .on(["POST", "GET"], "/auth/*", (c) => c.get("auth").handler(c.req.raw))
   .onError(handleError)
   .route("/contacts", contacts)
   .route("/push-tokens", pushTokens)

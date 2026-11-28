@@ -9,18 +9,18 @@ import { handleError } from "../../../src/middleware/handle-error";
 describe("POST /v1/contacts", () => {
   let app: Hono<{
     Variables: {
-      dc: unknown;
+      db: unknown;
     };
   }>;
 
   beforeEach(() => {
     app = new Hono<{
       Variables: {
-        dc: unknown;
+        db: unknown;
       };
     }>();
     app.use("*", async (c, next) => {
-      c.set("dc", {} as never);
+      c.set("db", {} as never);
       await next();
     });
     app.basePath("/v1").route("/contacts", contactsRoute);

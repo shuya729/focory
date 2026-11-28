@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContactsRepository } from "../src/features/contacts/repository";
 import app from "../src/index";
 
-vi.mock("../src/lib/db/client", () => ({ getDb: vi.fn(() => ({})) }));
-vi.mock("../src/lib/redis/client", () => ({ getRedis: vi.fn(() => ({})) }));
+vi.mock("../src/lib/db/client", () => ({ createDb: vi.fn(() => ({})) }));
+vi.mock("../src/lib/redis/client", () => ({ createRedis: vi.fn(() => ({})) }));
 vi.mock("../src/lib/auth/client", () => ({
-  getAuth: vi.fn(() => ({ handler: () => new Response("auth response") })),
+  createAuth: vi.fn(() => ({ handler: () => new Response("auth response") })),
 }));
 
 describe("API アプリの組み立て", () => {

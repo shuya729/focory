@@ -58,10 +58,10 @@ const app = new Hono<{
   requireAuth,
   validateRequest("json", postPushTokenJsonSchema),
   async (c) => {
-    const dc = c.get("dc");
+    const db = c.get("db");
     const userId = c.get("userId");
     const json = c.req.valid("json");
-    const service = new PushTokensService(new PushTokensRepository(dc));
+    const service = new PushTokensService(new PushTokensRepository(db));
     const pushToken = await service.savePushToken(userId, json);
     return c.json({ data: { pushToken: { token: pushToken.token } } });
   }

@@ -76,11 +76,11 @@ const app = new Hono<{
   validateRequest("json", postMessageJsonSchema),
   createRateLimit(MESSAGE_RATE_LIMIT),
   async (c) => {
-    const dc = c.get("dc");
+    const db = c.get("db");
     const userId = c.get("userId");
     const json = c.req.valid("json");
     const service = new MessagesService({
-      repository: new MessagesRepository(dc),
+      repository: new MessagesRepository(db),
       llmService: new LlmService({
         apiKey: c.env.GCP_API_KEY,
         location: c.env.GCP_LOCATION,
@@ -88,7 +88,7 @@ const app = new Hono<{
         modelId: c.env.LLM_MODEL_ID,
       }),
       pushNotificationService: new PushNotificationService(
-        new PushTokensRepository(dc),
+        new PushTokensRepository(db),
         {
           receiptsUrl: c.env.EXPO_PUSH_RECEIPTS_URL,
           sendUrl: c.env.EXPO_PUSH_SEND_URL,

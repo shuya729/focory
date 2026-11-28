@@ -22,9 +22,9 @@ const env = {
 describe("POST /v1/messages", () => {
   let app: Hono<{
     Variables: {
-      ac: unknown;
-      dc: unknown;
-      rc: unknown;
+      auth: unknown;
+      db: unknown;
+      redis: unknown;
     };
   }>;
   let session: { user: { id: string } } | null;
@@ -39,19 +39,19 @@ describe("POST /v1/messages", () => {
 
     app = new Hono<{
       Variables: {
-        ac: unknown;
-        dc: unknown;
-        rc: unknown;
+        auth: unknown;
+        db: unknown;
+        redis: unknown;
       };
     }>();
     app.use("*", async (c, next) => {
-      c.set("ac", {
+      c.set("auth", {
         api: {
           getSession: vi.fn(async () => session),
         },
       } as never);
-      c.set("dc", {} as never);
-      c.set("rc", { evalsha: evalScript });
+      c.set("db", {} as never);
+      c.set("redis", { evalsha: evalScript });
       await next();
     });
     app.basePath("/v1").route("/messages", messagesRoute);

@@ -8,7 +8,7 @@ import type { DbClient } from "../db/client";
 import schema from "../db/schema";
 import type { RedisClient } from "../redis/client";
 
-export const getAuth = (db: DbClient, redis: RedisClient) =>
+export const createAuth = (db: DbClient, redis: RedisClient) =>
   betterAuth({
     basePath: "/v1/auth",
     advanced: {
@@ -51,4 +51,4 @@ export const getAuth = (db: DbClient, redis: RedisClient) =>
     trustedOrigins: [env.TRUSTED_ORIGIN],
   });
 
-export type AuthClient = ReturnType<typeof getAuth>;
+export type AuthClient = ReturnType<typeof createAuth>;

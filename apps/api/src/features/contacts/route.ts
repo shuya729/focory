@@ -43,9 +43,9 @@ const app = new Hono<{
   }),
   validateRequest("json", postContactJsonSchema),
   async (c) => {
-    const dc = c.get("dc");
+    const db = c.get("db");
     const json = c.req.valid("json");
-    const service = new ContactsService(new ContactsRepository(dc));
+    const service = new ContactsService(new ContactsRepository(db));
     const contact = await service.createContact(json);
     return c.json({
       data: {

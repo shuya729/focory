@@ -9,8 +9,8 @@ import { handleError } from "../../../src/middleware/handle-error";
 describe("POST /v1/push-tokens", () => {
   let app: Hono<{
     Variables: {
-      ac: unknown;
-      dc: unknown;
+      auth: unknown;
+      db: unknown;
     };
   }>;
   let session: { user: { id: string } } | null;
@@ -24,17 +24,17 @@ describe("POST /v1/push-tokens", () => {
 
     app = new Hono<{
       Variables: {
-        ac: unknown;
-        dc: unknown;
+        auth: unknown;
+        db: unknown;
       };
     }>();
     app.use("*", async (c, next) => {
-      c.set("ac", {
+      c.set("auth", {
         api: {
           getSession: vi.fn(async () => session),
         },
       } as never);
-      c.set("dc", {} as never);
+      c.set("db", {} as never);
       await next();
     });
     app.basePath("/v1").route("/push-tokens", pushTokensRoute);
