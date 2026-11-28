@@ -223,6 +223,26 @@ it("JS の実行が遅れても残り時間は終了予定時刻から計算す�
   act(() => vi.advanceTimersByTime(250));
   expect(result.current.snapshot.timerState.remainingSeconds).toBe(590);
 });
+it("完了の保存に失敗したら完了扱いにせず、自動で再試行しない", () => {
+  const { result } = renderHook(() => useTimerRuntime());
+  act(() => result.current.actions.startOrResumeTimer());
+  act(() =>
+    mocks.start.mock.calls[0]?.[1].onSuccess?.({
+      ...started,
+      state: { ...running, endsAt: NOW.getTime() + 1000, remainingSeconds: 1 },
+    })
+  );
+  act(() => vi.advanceTimersByTime(1000));
+  act(() => {
+    mocks.finish.mock.calls[0]?.[1].onError?.();
+    mocks.finish.mock.calls[0]?.[1].onSettled?.();
+  });
+  act(() => vi.advanceTimersByTime(3000));
+  expect(mocks.finish).toHaveBeenCalledTimes(1);
+  expect(result.current.snapshot.isFinished).toBe(false);
+  expect(result.current.snapshot.timerState.isRunning).toBe(true);
+  expect(mocks.message).toHaveBeenCalledTimes(1);
+});
 it("リセットは保存成功後に時間とメッセージを戻し、連打を拒否する", () => {
   mocks.latest.data = {
     id: "timer",

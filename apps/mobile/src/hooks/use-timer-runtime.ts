@@ -41,6 +41,7 @@ export function useTimerRuntime() {
   const { latest, start, pause, finish, reset } = useTimerPersistence();
   const { query: durationQuery, save: saveDuration } = useTimerPreferenceData();
   const hasRestored = useRef(false);
+  const failedFinishArchiveId = useRef<string | null>(null);
   const { clearTimerMessage, queueTimerMessageUpdate, timerMessageState } =
     useTimerMessage();
   const [timerState, setTimerState] = useState(() => createIdleTimerState(0));
@@ -184,7 +185,9 @@ export function useTimerRuntime() {
       !state.isRunning ||
       state.remainingSeconds !== 0 ||
       !state.currentTimerId ||
-      !state.currentArchiveId
+      !state.currentArchiveId ||
+      // 保存に失敗した完了処理は自動で再試行しない。一時停止かリセットで抜けられる
+      failedFinishArchiveId.current === state.currentArchiveId
     ) {
       return;
     }
@@ -199,6 +202,10 @@ export function useTimerRuntime() {
           applyTransition(transition);
         }
       },
+      onError: () => {
+        failedFinishArchiveId.current = state.currentArchiveId;
+        replaceTimerState(state);
+      },
       onSettled: () =>
         updateTimerState((current) => ({ ...current, isTransitioning: false })),
     });
@@ -207,6 +214,7 @@ export function useTimerRuntime() {
     timerState.remainingSeconds,
     finish.mutate,
     applyTransition,
+    replaceTimerState,
     updateTimerState,
   ]);
 
