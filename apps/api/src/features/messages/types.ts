@@ -8,8 +8,8 @@ export interface CreateMessageInput {
   timerId: string;
   type: MessageType;
   behavior: BehaviorValue;
-  objective?: string | null;
-  purpose?: string | null;
+  objective: string | null;
+  purpose: string | null;
   durationSec: number;
   elapsedSec: number;
 }
@@ -17,8 +17,6 @@ export interface CreateMessageInput {
 export interface CreateMessageValue extends CreateMessageInput {
   userId: string;
   content: string;
-  objective: string | null;
-  purpose: string | null;
 }
 
 export interface StoredMessage extends Omit<CreateMessageValue, "userId"> {

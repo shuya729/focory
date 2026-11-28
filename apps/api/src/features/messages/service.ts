@@ -21,14 +21,12 @@ export class MessagesService {
     userId: string,
     input: CreateMessageInput
   ): Promise<StoredMessage> {
-    const objective = MessagesService.normalizeOptionalText(input.objective);
-    const purpose = MessagesService.normalizeOptionalText(input.purpose);
     const generatedText = await this.dependencies.textGenerator.generateText(
       buildPrompt({
         type: input.type,
         behavior: input.behavior,
-        objective,
-        purpose,
+        objective: input.objective,
+        purpose: input.purpose,
       })
     );
     const content = generatedText
@@ -49,8 +47,8 @@ export class MessagesService {
       type: input.type,
       behavior: input.behavior,
       content,
-      objective,
-      purpose,
+      objective: input.objective,
+      purpose: input.purpose,
       durationSec: input.durationSec,
       elapsedSec: input.elapsedSec,
     });
@@ -64,11 +62,5 @@ export class MessagesService {
       });
     }
     return message;
-  }
-
-  private static normalizeOptionalText(
-    value: string | null | undefined
-  ): string | null {
-    return value?.trim() || null;
   }
 }

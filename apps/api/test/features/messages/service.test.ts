@@ -127,6 +127,8 @@ describe("MessagesService", () => {
       timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
       type,
       behavior: "supporter",
+      objective: null,
+      purpose: null,
       durationSec: 600,
       elapsedSec: 300,
     });
@@ -146,6 +148,8 @@ describe("MessagesService", () => {
         timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
         type: "stop",
         behavior: "supporter",
+        objective: null,
+        purpose: null,
         durationSec: 600,
         elapsedSec: 300,
       })
@@ -168,34 +172,13 @@ describe("MessagesService", () => {
         timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
         type: "stop",
         behavior: "supporter",
+        objective: null,
+        purpose: null,
         durationSec: 600,
         elapsedSec: 300,
       })
     ).rejects.toBeInstanceOf(SaveFailedError);
     expect(sendToUser).not.toHaveBeenCalled();
-  });
-
-  it("任意の入力文を正規化して保存する", async () => {
-    const create = vi.fn().mockResolvedValue({ content: "生成したメッセージ" });
-    const service = new MessagesService({
-      repository: { create },
-      textGenerator: {
-        generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
-      },
-      pushNotifier: { sendToUser: vi.fn() },
-    });
-    await service.createMessage("user-1", {
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-      type: "start",
-      behavior: "supporter",
-      durationSec: 600,
-      elapsedSec: 0,
-      objective: "  開発  ",
-      purpose: "   ",
-    });
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ objective: "開発", purpose: null })
-    );
   });
 
   it("通知設定不足は保存後でも呼び出し元へ伝播させる", async () => {
@@ -215,6 +198,8 @@ describe("MessagesService", () => {
         timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
         type: "stop",
         behavior: "supporter",
+        objective: null,
+        purpose: null,
         durationSec: 600,
         elapsedSec: 300,
       })

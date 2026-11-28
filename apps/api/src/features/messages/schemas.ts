@@ -11,7 +11,8 @@ const optionalMessageContextSchema = z
   .string()
   .trim()
   .max(MESSAGE_CONTEXT_MAX_LENGTH)
-  .nullish();
+  .nullish()
+  .transform((value) => value || null);
 
 export const postMessageJsonSchema = z
   .object({
