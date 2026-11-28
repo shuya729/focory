@@ -218,7 +218,6 @@ it("JS の実行が遅れても残り時間は終了予定時刻から計算す�
   const { result } = renderHook(() => useTimerRuntime());
   act(() => result.current.actions.startOrResumeTimer());
   act(() => mocks.start.mock.calls[0]?.[1].onSuccess?.(started));
-  // tick が止まっている間に時間だけが進んだ状況を再現する
   vi.setSystemTime(NOW.getTime() + 10_000);
   act(() => vi.advanceTimersByTime(250));
   expect(result.current.snapshot.timerState.remainingSeconds).toBe(590);

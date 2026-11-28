@@ -1,4 +1,3 @@
-// uuid の v7 が使う crypto.getRandomValues を、他のモジュールより先に用意する
 import "react-native-get-random-values";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "expo-router/react-navigation";
@@ -68,7 +67,6 @@ export default function RootLayout() {
                 <Stack.Screen
                   name="timer-picker-modal"
                   options={{
-                    // 中身の下にシートの余白が出るため、背景色をアプリに揃える
                     contentStyle: { backgroundColor: THEME.light.background },
                     presentation: "formSheet",
                     sheetAllowedDetents: "fitToContents",

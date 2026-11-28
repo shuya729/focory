@@ -135,7 +135,7 @@ export class TimerService {
     ) {
       return null;
     }
-    // 完了処理の実行が遅れても記録が増えないよう、終了時刻は予定終了時刻にする
+    // 完了処理が遅れても記録が増えないよう、予定終了時刻で記録する
     this.repository.finishSession({
       timerId: state.currentTimerId,
       archiveId: state.currentArchiveId,

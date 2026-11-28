@@ -14,7 +14,6 @@ beforeEach(() => {
   mocks.from.mockReturnValue({ orderBy: mocks.orderBy });
 });
 it("記録の開始・終了日時を新しい順に取得するクエリを、実行せずに返す", () => {
-  // all() などの実行メソッドを持たないため、呼ばれていれば例外になる
   const query = { name: "archives-query" };
   mocks.orderBy.mockReturnValue(query);
   expect(archiveRepository.selectRecords()).toBe(query);

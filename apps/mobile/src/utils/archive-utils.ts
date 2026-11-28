@@ -68,7 +68,7 @@ const accumulateArchiveSecondsByDay = (archiveRecords: ArchiveInterval[]) => {
     let cursor = getStartOfDay(startAt);
 
     while (cursor.getTime() < endAtTime) {
-      // 夏時間の切り替え日は 23・25 時間になるため、24 時間を足さずにカレンダー上で 1 日進める
+      // 夏時間の切り替え日は 24 時間ではないため、日付で 1 日進める
       const nextDay = new Date(
         cursor.getFullYear(),
         cursor.getMonth(),

@@ -15,7 +15,6 @@ export function useSettings() {
     ...query.data,
     ...draft,
   };
-  // 保存に成功したフィールドだけ入力中の値を消す。失敗したら入力をそのまま残す
   const saveField = (change: SettingsChange) => {
     save.mutate(change, {
       onSuccess: () => setDraft(({ [change.field]: _saved, ...rest }) => rest),

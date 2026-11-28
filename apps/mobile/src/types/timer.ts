@@ -4,7 +4,7 @@ export interface TimerState {
   currentArchiveId: string | null;
   currentTimerId: string | null;
   durationSeconds: number;
-  /** 実行中のみ設定する終了予定時刻（epoch ms）。残り時間はこの値から計算する */
+  /** epoch ms */
   endsAt: number | null;
   isRunning: boolean;
   isTransitioning: boolean;

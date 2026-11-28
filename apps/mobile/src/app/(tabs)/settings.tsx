@@ -39,7 +39,7 @@ function SettingsScreen() {
     selectedBehavior,
   } = useSettings();
 
-  // 横スワイプでタブを離れても入力欄のフォーカスが外れるよう、キーボードを閉じて onEndEditing を発火させる
+  // スワイプでタブを離れても onEndEditing で保存されるよう、キーボードを閉じる
   useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
   return (

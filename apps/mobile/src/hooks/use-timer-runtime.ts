@@ -116,7 +116,6 @@ export function useTimerRuntime() {
             state.endsAt,
             Date.now()
           );
-          // 表示が変わらない tick では同じ参照を返し、再描画を避ける
           return remainingSeconds === state.remainingSeconds
             ? state
             : { ...state, remainingSeconds };
@@ -186,7 +185,6 @@ export function useTimerRuntime() {
       state.remainingSeconds !== 0 ||
       !state.currentTimerId ||
       !state.currentArchiveId ||
-      // 保存に失敗した完了処理は自動で再試行しない。一時停止かリセットで抜けられる
       failedFinishArchiveId.current === state.currentArchiveId
     ) {
       return;

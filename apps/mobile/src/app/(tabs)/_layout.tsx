@@ -8,7 +8,6 @@ export const unstable_settings = {
 };
 
 export default function TabsLayout() {
-  // どの画面から起動しても登録されるよう、3 画面に共通のレイアウトで行う
   useInitialPushTokenRegistration();
 
   return (

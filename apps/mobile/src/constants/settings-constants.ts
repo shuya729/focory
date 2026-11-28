@@ -5,7 +5,6 @@ export interface BehaviorOption {
   value: BehaviorValue;
 }
 
-// API に選択肢が追加されたらラベルの不足が型エラーになるよう、全ての値をキーに持たせる
 const BEHAVIOR_LABELS = {
   supporter: "サポーター",
   rival: "ライバル",
@@ -18,7 +17,6 @@ const BEHAVIOR_LABELS = {
 export const BEHAVIOR_OPTIONS: readonly BehaviorOption[] = Object.entries(
   BEHAVIOR_LABELS
 ).map(([value, label]) => ({
-  // キーは satisfies で BehaviorValue に限定済み
   value: value as BehaviorValue,
   label,
 }));
