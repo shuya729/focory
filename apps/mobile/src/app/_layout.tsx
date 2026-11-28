@@ -1,6 +1,6 @@
 import "react-native-get-random-values";
 import { ThemeProvider } from "expo-router/react-navigation";
-import "../global.css";
+import "@/global.css";
 import { PortalHost } from "@rn-primitives/portal";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Toaster } from "@/components/elements/toaster";
+import { Toaster } from "@/components/toaster";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { NAV_THEME, THEME } from "@/theme";
 

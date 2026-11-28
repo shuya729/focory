@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { CalendarDays, Settings } from "lucide-react-native";
 import { View } from "react-native";
-import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
-import TimerBotMessage from "@/components/elements/timer-bot-message";
-import TimerCard from "@/components/elements/timer-card";
+import PageHeaderIconButton from "@/components/page-header-icon-button";
 import { Icon } from "@/components/ui/icon";
+import TimerBotMessage from "@/features/timer/components/timer-bot-message";
+import TimerCard from "@/features/timer/components/timer-card";
 
 function TimerScreen() {
   const router = useRouter();

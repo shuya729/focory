@@ -12,8 +12,8 @@ import { Text } from "@/components/ui/text";
 import {
   TIMER_MINUTE_PICKER_ITEMS,
   TIMER_SECOND_PICKER_ITEMS,
-} from "@/constants/timer-constants";
-import { useTimerDurationEditor } from "@/hooks/use-timer-duration-editor";
+} from "@/features/timer/constants";
+import { useTimerDurationEditor } from "@/features/timer/hooks/use-timer-duration-editor";
 import { THEME } from "@/theme";
 
 const pickerItemTextStyle: TextStyle = {

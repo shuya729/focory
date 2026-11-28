@@ -9,7 +9,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
+import PageHeaderIconButton from "@/components/page-header-icon-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
@@ -21,8 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BEHAVIOR_OPTIONS,
   SETTINGS_LINKS,
-} from "@/constants/settings-constants";
-import { useSettings } from "@/hooks/use-settings";
+} from "@/features/settings/constants";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 import { cn } from "@/utils/cn";
 
 function SettingsScreen() {

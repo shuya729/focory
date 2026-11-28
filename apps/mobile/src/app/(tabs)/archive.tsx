@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { FlatList, View } from "react-native";
-import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
+import PageHeaderIconButton from "@/components/page-header-icon-button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
@@ -10,12 +10,12 @@ import {
   DAY_CATEGORIES,
   DAY_LABELS,
   type DayCategory,
-} from "@/constants/archive-constants";
-import { useArchiveCalendar } from "@/hooks/use-archive-calendar";
-import type { ArchiveMonth } from "@/types/archive";
-import { getDayCategoryColorClassName } from "@/utils/archive-utils";
+} from "@/features/archive/constants";
+import { useArchiveCalendar } from "@/features/archive/hooks/use-archive-calendar";
+import type { ArchiveMonth } from "@/features/archive/types";
+import { getDayCategoryColorClassName } from "@/features/archive/utils";
+import { formatCompactDuration } from "@/features/timer/utils";
 import { cn } from "@/utils/cn";
-import { formatCompactDuration } from "@/utils/timer-utils";
 
 function ArchiveScreen() {
   const router = useRouter();
