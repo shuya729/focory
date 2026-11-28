@@ -8,8 +8,6 @@ export const postPushTokenJsonSchema = z.object({
   token: expoPushTokenSchema,
 });
 
-export type PostPushTokenJsonSchema = z.infer<typeof postPushTokenJsonSchema>;
-
 export const pushTokenResponseSchema = z.object({
   token: expoPushTokenSchema,
 });

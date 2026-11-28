@@ -14,8 +14,6 @@ export const postContactJsonSchema = z.object({
   content: z.string().trim().min(1).max(CONTACT_CONTENT_MAX_LENGTH),
 });
 
-export type PostContactJsonSchema = z.infer<typeof postContactJsonSchema>;
-
 export const contactResponseSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),

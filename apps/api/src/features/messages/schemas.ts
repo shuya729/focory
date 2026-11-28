@@ -28,8 +28,6 @@ export const postMessageJsonSchema = z
     path: ["elapsedSec"],
   });
 
-export type PostMessageJsonSchema = z.infer<typeof postMessageJsonSchema>;
-
 export const messageResponseSchema = z.object({
   id: z.uuid(),
   timerId: z.uuid(),
