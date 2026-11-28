@@ -737,7 +737,7 @@
 
 * PostgreSQL 18（PGDG）。マイグレーションが `uuidv7()` を使うため、Ubuntu 標準の PostgreSQL 16 では失敗する。クラスタは `sudo pg_ctlcluster 18 main start`。`/usr/sbin/policy-rc.d` が systemd の自動起動を拒否する。
 * Redis は `redis-server --daemonize yes --bind 127.0.0.1`。
-* Upstash REST 互換プロキシは `node scripts/upstash-redis-proxy.mjs`（`127.0.0.1:8079`、token `password`）。依存の `ioredis` は `/opt/srh` に入れる。`apps/api/.env.example` の `REDIS_URL` は `http://127.0.0.1:8079`。
+* Upstash REST 互換プロキシは `node scripts/upstash-redis-proxy.mjs`（`127.0.0.1:8079`、token `password`）。`@upstash/redis` は既定で `Upstash-Encoding: base64` を送るので、プロキシはそのヘッダのときだけ文字列を base64 にする（`OK` は文字列のまま）。依存の `ioredis` は `/opt/srh` に入れる。`apps/api/.env.example` の `REDIS_URL` は `http://127.0.0.1:8079`。
 * DB は `postgresql://user:password@127.0.0.1:5432/db`。初回だけ `pnpm -F api db:migrate`。
 
 pnpm 10 は依存の build script を既定で実行しない。`workerd` と `esbuild` が無いと Wrangler が起動しない。`pnpm-workspace.yaml` の `allowBuilds` を維持し、依存を入れ直したあとは `pnpm approve-builds --all && pnpm rebuild` を実行する。

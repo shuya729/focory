@@ -44,6 +44,46 @@ const normalize = (value) => {
   return value;
 };
 
+const wantsBase64 = (request) =>
+  (request.headers["upstash-encoding"] ?? "")
+    .split(",")[0]
+    ?.trim()
+    .toLowerCase() === "base64";
+
+const encodeBase64String = (value) =>
+  Buffer.from(value, "utf8").toString("base64");
+
+// @upstash/redis の decode に合わせる。トップレベルの "OK" はそのまま、
+// 配列の中の文字列（MGET など）はすべて base64。ネストした配列はトップレベルと同じ規則。
+const encodeDecoded = (value) => {
+  if (typeof value === "string") {
+    if (value === "OK") {
+      return value;
+    }
+    return encodeBase64String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === "string") {
+        return encodeBase64String(item);
+      }
+      if (Array.isArray(item)) {
+        return item.map((element) => encodeDecoded(element));
+      }
+      return item;
+    });
+  }
+  return value;
+};
+
+const encodeForClient = (value, useBase64) => {
+  const normalized = normalize(value);
+  if (!useBase64) {
+    return normalized;
+  }
+  return encodeDecoded(normalized);
+};
+
 const runCommand = async (command) => {
   if (!Array.isArray(command) || command.length === 0) {
     throw new Error("Redis command must be a non-empty array");
@@ -78,20 +118,23 @@ const server = createServer(async (request, response) => {
         batch.call(String(name), ...args);
       }
       const results = await batch.exec();
+      const useBase64 = wantsBase64(request);
       sendJson(
         response,
         200,
         (results ?? []).map(([error, result]) =>
           error
             ? { error: error.message, result: null }
-            : { result: normalize(result) }
+            : { result: encodeForClient(result, useBase64) }
         )
       );
       return;
     }
 
     const result = await runCommand(body);
-    sendJson(response, 200, { result });
+    sendJson(response, 200, {
+      result: encodeForClient(result, wantsBase64(request)),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Redis error";
     sendJson(response, 400, { error: message });
