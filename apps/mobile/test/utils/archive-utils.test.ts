@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildArchiveMonths, classifyDayCategory } from "@/utils/archive-utils";
 
+const ORIGINAL_TZ = process.env.TZ;
+afterEach(() => {
+  process.env.TZ = ORIGINAL_TZ;
+});
 const today = new Date(2026, 9, 7, 12);
 describe("アーカイブ集計", () => {
   it("記録なしでも指定月数のカレンダーを作る", () => {
@@ -38,6 +42,22 @@ describe("アーカイブ集計", () => {
     expect(
       buildArchiveMonths(records, 2, today).map((month) => month.totalSeconds)
     ).toEqual([1800, 1800]);
+  });
+  it("夏時間の切り替えをまたぐ記録もカレンダー上の日付で分ける", () => {
+    // 2026-11-01 に夏時間が終わり、その日は 25 時間になる
+    process.env.TZ = "America/New_York";
+    const records = [
+      {
+        startAt: new Date(2026, 9, 31, 12),
+        endAt: new Date(2026, 10, 3, 12),
+      },
+    ];
+    const [november] = buildArchiveMonths(records, 1, new Date(2026, 10, 15));
+    const days = november?.weeks
+      .flat()
+      .filter((day) => day.dayOfMonth !== null);
+    expect(days?.[2]?.category).toEqual(classifyDayCategory(12 * 3600));
+    expect(november?.totalSeconds).toBe((25 + 24 + 12) * 3600);
   });
   it("0秒・逆転した区間を加算しない", () => {
     expect(
