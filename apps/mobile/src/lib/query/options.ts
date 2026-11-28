@@ -12,5 +12,4 @@ export const LOCAL_QUERY_KEYS = {
   timerPreference: ["local", "timer-preference"],
   timerMessage: ["local", "timer-message"],
   latestTimer: ["local", "latest-timer"],
-  archives: ["local", "archives"],
 } as const;

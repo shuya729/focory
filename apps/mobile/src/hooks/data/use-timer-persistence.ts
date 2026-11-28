@@ -23,7 +23,6 @@ export function useTimerPersistence() {
     if (!transition) {
       return;
     }
-    client.invalidateQueries({ queryKey: LOCAL_QUERY_KEYS.archives });
     client.invalidateQueries({ queryKey: LOCAL_QUERY_KEYS.latestTimer });
   };
   const start = useMutation({
