@@ -1,6 +1,6 @@
 # apps/mobile
 
-Focory のモバイルアプリ本体です。React Native + Expo (SDK 54) + Expo Router で構築しています。
+Focory のモバイルアプリ本体です。React Native + Expo (SDK 58) + Expo Router で構築しています。
 
 [App Store](https://apps.apple.com/jp/app/focory-aiが声がけする集中タイマー/id6767747914) / [Google Play](https://play.google.com/store/apps/details?id=com.focory.app) で配信中です。
 
@@ -13,7 +13,9 @@ Focory のモバイルアプリ本体です。React Native + Expo (SDK 54) + Exp
 - `_layout.tsx`: ナビゲーション・Provider 合成・認証境界・初期化コード
 - `index.tsx` / `[id].tsx`: 画面合成（取得 / 整形 / 表示の組み立て）
 - `+not-found.tsx`: 未定義ルートのフォールバック
-- `_<category>/`: そのルート専用の `_components` / `_hooks` / `_utils` など（外部 import 禁止）
+- `(tabs)/`: 設定・タイマー・アーカイブの 3 画面を `TopTabs` で横スワイプ切り替えする route group
+
+`src/app` 配下のファイルはすべてルートになります（`_` を付けても除外されません）。画面以外のコードは `src/app` の外に置きます。
 
 設計の詳細は [`AGENTS.md`](./AGENTS.md) を参照してください。
 
