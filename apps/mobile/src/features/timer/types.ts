@@ -48,32 +48,3 @@ export interface StoredTimer {
   durationSeconds: number;
   elapsedSeconds: number;
 }
-
-export interface TimerSession {
-  timerId: string;
-  archiveId: string;
-}
-
-export interface PauseTimerSessionInput extends TimerSession {
-  elapsedSeconds: number;
-  pausedAt: Date;
-}
-
-export interface FinishTimerSessionInput extends TimerSession {
-  durationSeconds: number;
-  finishedAt: Date;
-}
-
-export interface ResetTimerInput {
-  timerId: string;
-  durationSeconds: number;
-}
-
-export interface TimerRepository {
-  findLatestTimer(): StoredTimer | undefined;
-  startSession(durationSeconds: number, startedAt: Date): TimerSession;
-  pauseSession(input: PauseTimerSessionInput): void;
-  restartSession(timerId: string, restartedAt: Date): { archiveId: string };
-  finishSession(input: FinishTimerSessionInput): void;
-  resetTimer(input: ResetTimerInput): void;
-}

@@ -1,16 +1,16 @@
 import { desc, eq } from "drizzle-orm";
 import { v7 } from "uuid";
-import type {
-  FinishTimerSessionInput,
-  PauseTimerSessionInput,
-  ResetTimerInput,
-  TimerRepository,
-} from "@/features/timer/types";
+import type { StoredTimer } from "@/features/timer/types";
 import { db } from "@/lib/db/client";
 import { archives, timers } from "@/lib/db/schema";
 
-export const timerRepository: TimerRepository = {
-  findLatestTimer() {
+interface TimerSession {
+  timerId: string;
+  archiveId: string;
+}
+
+export const timerRepository = {
+  findLatestTimer(): StoredTimer | undefined {
     return db
       .select({
         id: timers.id,
@@ -22,7 +22,7 @@ export const timerRepository: TimerRepository = {
       .limit(1)
       .get();
   },
-  startSession(durationSeconds: number, startedAt: Date) {
+  startSession(durationSeconds: number, startedAt: Date): TimerSession {
     const timerId = v7();
     const archiveId = v7();
 
@@ -55,7 +55,7 @@ export const timerRepository: TimerRepository = {
     elapsedSeconds,
     pausedAt,
     timerId,
-  }: PauseTimerSessionInput) {
+  }: TimerSession & { elapsedSeconds: number; pausedAt: Date }) {
     db.transaction((tx) => {
       tx.update(timers)
         .set({
@@ -94,7 +94,7 @@ export const timerRepository: TimerRepository = {
     durationSeconds,
     finishedAt,
     timerId,
-  }: FinishTimerSessionInput) {
+  }: TimerSession & { durationSeconds: number; finishedAt: Date }) {
     db.transaction((tx) => {
       tx.update(timers)
         .set({
@@ -112,7 +112,13 @@ export const timerRepository: TimerRepository = {
         .run();
     });
   },
-  resetTimer({ timerId, durationSeconds }: ResetTimerInput) {
+  resetTimer({
+    timerId,
+    durationSeconds,
+  }: {
+    timerId: string;
+    durationSeconds: number;
+  }) {
     db.update(timers)
       .set({
         durationSec: durationSeconds,
