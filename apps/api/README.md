@@ -175,7 +175,6 @@ GCP_PROJECT_ID=your-gcp-project-id
 GCP_LOCATION=global
 LLM_MODEL_ID=gemini-2.5-flash-lite
 EXPO_PUSH_SEND_URL=https://exp.host/--/api/v2/push/send
-EXPO_PUSH_RECEIPTS_URL=https://exp.host/--/api/v2/push/getReceipts
 ```
 
 補足: Wrangler のローカル環境変数は `.dev.vars` と `.env` を同時には読み込みません。このプロジェクトでは Worker 用は `.dev.vars`、`drizzle-kit` 用は `.env` を使い分けます。
@@ -199,7 +198,6 @@ pnpm -F api exec wrangler secret put GCP_PROJECT_ID
 pnpm -F api exec wrangler secret put GCP_LOCATION
 pnpm -F api exec wrangler secret put LLM_MODEL_ID
 pnpm -F api exec wrangler secret put EXPO_PUSH_SEND_URL
-pnpm -F api exec wrangler secret put EXPO_PUSH_RECEIPTS_URL
 ```
 
 ### 5. マイグレーション適用

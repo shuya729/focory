@@ -11,7 +11,6 @@ import { handleError } from "../../../src/middleware/handle-error";
 const evalScript = vi.fn();
 
 const env = {
-  EXPO_PUSH_RECEIPTS_URL: "https://example.com/push/getReceipts",
   EXPO_PUSH_SEND_URL: "https://example.com/push/send",
   GCP_API_KEY: "test-key",
   GCP_LOCATION: "global",

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
-import { PushNotificationService } from "../../lib/expo-push/client";
+import { ExpoPushClient } from "../../lib/expo-push/client";
 import { LlmClient } from "../../lib/llm/client";
 import { createRateLimit } from "../../middleware/rate-limit";
 import requireAuth, {
@@ -8,6 +8,7 @@ import requireAuth, {
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponseSchema } from "../../schemas/error";
+import { PushNotificationsService } from "../push-notifications/service";
 import { DrizzlePushTokensRepository } from "../push-tokens/repository";
 import { MESSAGE_RATE_LIMIT } from "./constants";
 import { DrizzleMessagesRepository } from "./repository";
@@ -87,13 +88,10 @@ const app = new Hono<{
         projectId: c.env.GCP_PROJECT_ID,
         modelId: c.env.LLM_MODEL_ID,
       }),
-      pushNotificationService: new PushNotificationService(
-        new DrizzlePushTokensRepository(db),
-        {
-          receiptsUrl: c.env.EXPO_PUSH_RECEIPTS_URL,
-          sendUrl: c.env.EXPO_PUSH_SEND_URL,
-        }
-      ),
+      pushNotifier: new PushNotificationsService({
+        tokenStore: new DrizzlePushTokensRepository(db),
+        pushSender: new ExpoPushClient({ sendUrl: c.env.EXPO_PUSH_SEND_URL }),
+      }),
     });
     const message = await service.createMessage(userId, json);
     return c.json({

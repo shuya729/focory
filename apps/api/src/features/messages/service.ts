@@ -58,7 +58,7 @@ export class MessagesService {
       throw new SaveFailedError("Failed to save message");
     }
     if (input.type === "stop") {
-      await this.dependencies.pushNotificationService.sendToUser(userId, {
+      await this.dependencies.pushNotifier.sendToUser(userId, {
         title: MESSAGE_NOTIFICATION_TITLE,
         body: message.content,
       });

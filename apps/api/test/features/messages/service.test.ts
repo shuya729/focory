@@ -33,7 +33,7 @@ describe("MessagesService", () => {
     });
     const service = new MessagesService({
       textGenerator: { generateText },
-      pushNotificationService: { sendToUser },
+      pushNotifier: { sendToUser },
       repository: { create },
     });
 
@@ -88,7 +88,7 @@ describe("MessagesService", () => {
     });
     const service = new MessagesService({
       textGenerator: { generateText },
-      pushNotificationService: { sendToUser },
+      pushNotifier: { sendToUser },
       repository: { create },
     });
 
@@ -121,7 +121,7 @@ describe("MessagesService", () => {
       textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
-      pushNotificationService: { sendToUser },
+      pushNotifier: { sendToUser },
     });
     await service.createMessage("user-1", {
       timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
@@ -139,7 +139,7 @@ describe("MessagesService", () => {
     const service = new MessagesService({
       repository: { create },
       textGenerator: { generateText: vi.fn().mockResolvedValue("「 」") },
-      pushNotificationService: { sendToUser },
+      pushNotifier: { sendToUser },
     });
     await expect(
       service.createMessage("user-1", {
@@ -161,7 +161,7 @@ describe("MessagesService", () => {
       textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
-      pushNotificationService: { sendToUser },
+      pushNotifier: { sendToUser },
     });
     await expect(
       service.createMessage("user-1", {
@@ -182,7 +182,7 @@ describe("MessagesService", () => {
       textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
-      pushNotificationService: { sendToUser: vi.fn() },
+      pushNotifier: { sendToUser: vi.fn() },
     });
     await service.createMessage("user-1", {
       timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
@@ -208,7 +208,7 @@ describe("MessagesService", () => {
       textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
-      pushNotificationService: { sendToUser: vi.fn().mockRejectedValue(cause) },
+      pushNotifier: { sendToUser: vi.fn().mockRejectedValue(cause) },
     });
     await expect(
       service.createMessage("user-1", {

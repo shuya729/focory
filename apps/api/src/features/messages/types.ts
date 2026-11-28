@@ -1,4 +1,4 @@
-import type { PushNotificationPayload } from "../../lib/expo-push/client";
+import type { PushNotification } from "../push-notifications/types";
 import type { BEHAVIOR_VALUES, MESSAGE_TYPE_VALUES } from "./constants";
 
 export type MessageType = (typeof MESSAGE_TYPE_VALUES)[number];
@@ -35,15 +35,12 @@ export interface TextGenerator {
   generateText(prompt: string): Promise<string>;
 }
 
-export interface UserPushNotificationService {
-  sendToUser(
-    userId: string,
-    notification: PushNotificationPayload
-  ): Promise<void>;
+export interface UserPushNotifier {
+  sendToUser(userId: string, notification: PushNotification): Promise<void>;
 }
 
 export interface MessagesServiceDependencies {
   repository: MessagesRepository;
   textGenerator: TextGenerator;
-  pushNotificationService: UserPushNotificationService;
+  pushNotifier: UserPushNotifier;
 }
