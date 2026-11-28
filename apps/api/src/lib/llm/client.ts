@@ -1,11 +1,6 @@
 import { ConfigurationError, TextGenerationError } from "../../errors";
 
-interface LlmChoiceMessageContentPart {
-  text?: string;
-  type?: string;
-}
-
-interface LlmResponse {
+interface GenerateContentResponse {
   candidates?: Array<{
     content?: {
       parts?: Array<{
@@ -13,16 +8,9 @@ interface LlmResponse {
       }>;
     };
   }>;
-  choices?: Array<{
-    message?: {
-      content?: string | LlmChoiceMessageContentPart[];
-    };
-    text?: string;
-  }>;
   error?: {
     message?: string;
   };
-  output_text?: string;
 }
 
 export interface LlmClientOptions {
@@ -39,6 +27,16 @@ export class LlmClient {
   private readonly projectId: string;
 
   constructor(options: LlmClientOptions) {
+    if (
+      !(
+        options.apiKey &&
+        options.projectId &&
+        options.location &&
+        options.modelId
+      )
+    ) {
+      throw new ConfigurationError("LLM is not configured");
+    }
     this.apiKey = options.apiKey;
     this.location = options.location;
     this.modelId = options.modelId;
@@ -46,12 +44,8 @@ export class LlmClient {
   }
 
   async generateText(prompt: string): Promise<string> {
-    if (!(this.apiKey && this.projectId && this.location && this.modelId)) {
-      throw new ConfigurationError("LLM is not configured");
-    }
-
     let response: Response;
-    let data: LlmResponse;
+    let data: GenerateContentResponse;
 
     try {
       response = await fetch(this.buildGenerateContentUrl(), {
@@ -74,7 +68,7 @@ export class LlmClient {
         }),
       });
 
-      data = (await response.json()) as LlmResponse;
+      data = (await response.json()) as GenerateContentResponse;
     } catch (cause) {
       throw new TextGenerationError("Failed to generate text", {
         cause,
@@ -89,7 +83,10 @@ export class LlmClient {
       });
     }
 
-    const text = LlmClient.extractGeneratedText(data);
+    const text = data.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text ?? "")
+      .join("")
+      .trim();
 
     if (!text) {
       throw new TextGenerationError("Failed to generate text", {
@@ -106,46 +103,5 @@ export class LlmClient {
     const modelId = encodeURIComponent(this.modelId);
 
     return `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${modelId}:generateContent`;
-  }
-
-  private static extractGeneratedText(data: LlmResponse): string | null {
-    const choice = data.choices?.[0];
-
-    if (typeof choice?.message?.content === "string") {
-      return LlmClient.cleanGeneratedText(choice.message.content);
-    }
-
-    if (Array.isArray(choice?.message?.content)) {
-      const text = choice.message.content
-        .map((part) => part.text)
-        .filter((part): part is string => Boolean(part))
-        .join("");
-
-      return LlmClient.cleanGeneratedText(text);
-    }
-
-    if (typeof choice?.text === "string") {
-      return LlmClient.cleanGeneratedText(choice.text);
-    }
-
-    if (typeof data.output_text === "string") {
-      return LlmClient.cleanGeneratedText(data.output_text);
-    }
-
-    const candidateText = data.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text)
-      .filter((part): part is string => Boolean(part))
-      .join("");
-
-    if (candidateText) {
-      return LlmClient.cleanGeneratedText(candidateText);
-    }
-
-    return null;
-  }
-
-  private static cleanGeneratedText(text: string): string | null {
-    const cleanedText = text.trim();
-    return cleanedText.length > 0 ? cleanedText : null;
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TextGenerationError } from "../../../src/errors";
+import { ConfigurationError, TextGenerationError } from "../../../src/errors";
 import { LlmClient } from "../../../src/lib/llm/client";
 
 const createJsonResponse = (body: unknown, status = 200): Response =>
@@ -43,14 +43,14 @@ describe("LlmClient", () => {
         ],
       })
     );
-    const service = new LlmClient({
+    const client = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-2.5-flash-lite",
       projectId: "test-project",
     });
 
-    const result = await service.generateText("短い応援文を作ってください");
+    const result = await client.generateText("短い応援文を作ってください");
 
     expect(result).toBe("集中を続けられました。次もこの調子です。");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -89,31 +89,28 @@ describe("LlmClient", () => {
         ],
       })
     );
-    const service = new LlmClient({
+    const client = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
       projectId: "test-project",
     });
 
-    await expect(service.generateText("prompt")).resolves.toBe(
+    await expect(client.generateText("prompt")).resolves.toBe(
       "少しずつ戻れば十分です。"
     );
   });
 
-  it("設定不足なら fetch せずに失敗する", async () => {
-    const fetchMock = stubFetch();
-    const service = new LlmClient({
-      apiKey: "",
-      location: "global",
-      modelId: "gemini-2.5-flash-lite",
-      projectId: "test-project",
-    });
-
-    await expect(service.generateText("prompt")).rejects.toThrow(
-      "LLM is not configured"
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("設定が不足していれば生成時に設定エラーを投げる", () => {
+    expect(
+      () =>
+        new LlmClient({
+          apiKey: "",
+          location: "global",
+          modelId: "gemini-2.5-flash-lite",
+          projectId: "test-project",
+        })
+    ).toThrow(ConfigurationError);
   });
 
   it("LLM API がエラーなら生成失敗を返す", async () => {
@@ -127,14 +124,14 @@ describe("LlmClient", () => {
         503
       )
     );
-    const service = new LlmClient({
+    const client = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-2.5-flash-lite",
       projectId: "test-project",
     });
 
-    await expect(service.generateText("prompt")).rejects.toBeInstanceOf(
+    await expect(client.generateText("prompt")).rejects.toBeInstanceOf(
       TextGenerationError
     );
   });
@@ -150,13 +147,13 @@ describe("LlmClient", () => {
     { name: "候補を含まない応答", body: {} },
   ])("$name なら生成失敗を返す", async ({ body }) => {
     stubFetch(createJsonResponse(body));
-    const service = new LlmClient({
+    const client = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
       projectId: "test-project",
     });
-    await expect(service.generateText("prompt")).rejects.toBeInstanceOf(
+    await expect(client.generateText("prompt")).rejects.toBeInstanceOf(
       TextGenerationError
     );
   });
@@ -165,13 +162,13 @@ describe("LlmClient", () => {
     const cause = new Error("Network unavailable");
     const fetchMock = stubFetch();
     fetchMock.mockRejectedValue(cause);
-    const service = new LlmClient({
+    const client = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
       projectId: "test-project",
     });
-    await expect(service.generateText("prompt")).rejects.toMatchObject({
+    await expect(client.generateText("prompt")).rejects.toMatchObject({
       message: "Failed to generate text",
       cause,
     });
