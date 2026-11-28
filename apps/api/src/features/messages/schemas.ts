@@ -44,12 +44,8 @@ export const messageResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-export type MessageResponse = z.infer<typeof messageResponseSchema>;
-
 export const postMessageResponseSchema = z.object({
   data: z.object({
     message: messageResponseSchema,
   }),
 });
-
-export type PostMessageResponse = z.infer<typeof postMessageResponseSchema>;

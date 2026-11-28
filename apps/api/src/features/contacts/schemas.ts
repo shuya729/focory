@@ -25,12 +25,8 @@ export const contactResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-export type ContactResponse = z.infer<typeof contactResponseSchema>;
-
 export const postContactResponseSchema = z.object({
   data: z.object({
     contact: contactResponseSchema,
   }),
 });
-
-export type PostContactResponse = z.infer<typeof postContactResponseSchema>;

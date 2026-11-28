@@ -14,12 +14,8 @@ export const pushTokenResponseSchema = z.object({
   token: expoPushTokenSchema,
 });
 
-export type PushTokenResponse = z.infer<typeof pushTokenResponseSchema>;
-
 export const postPushTokenResponseSchema = z.object({
   data: z.object({
     pushToken: pushTokenResponseSchema,
   }),
 });
-
-export type PostPushTokenResponse = z.infer<typeof postPushTokenResponseSchema>;
