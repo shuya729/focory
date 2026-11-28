@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { MessagesRepository } from "../../../src/features/messages/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { messages } from "../../../src/lib/db/schema";
-import { MessagesRepository } from "../../../src/routes/messages/repository";
 
 describe("MessagesRepository", () => {
   it("message を作成して返す", async () => {

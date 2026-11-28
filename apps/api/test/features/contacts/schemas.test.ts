@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postContactJsonSchema } from "../../../src/routes/contacts/schemas";
+import { postContactJsonSchema } from "../../../src/features/contacts/schemas";
 
 describe("postContactJsonSchema", () => {
   it("name、nullable email、content を受け入れる", () => {

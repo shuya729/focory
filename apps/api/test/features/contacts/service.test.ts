@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SaveFailedError } from "../../../src/errors";
-import { ContactsService } from "../../../src/routes/contacts/service";
+import { ContactsService } from "../../../src/features/contacts/service";
 
 describe("ContactsService", () => {
   it("repository で作成した contact を返す", async () => {

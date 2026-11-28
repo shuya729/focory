@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TextGenerationError } from "../../src/errors";
-import { LlmService } from "../../src/services/llm";
+import { TextGenerationError } from "../../../src/errors";
+import { LlmService } from "../../../src/lib/llm/client";
 
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContactsRepository } from "../../src/routes/contacts/repository";
-import app from "../../src/routes/route";
+import { ContactsRepository } from "../src/features/contacts/repository";
+import app from "../src/index";
 
-vi.mock("../../src/lib/db/client", () => ({ getDb: vi.fn(() => ({})) }));
-vi.mock("../../src/lib/redis/client", () => ({ getRedis: vi.fn(() => ({})) }));
-vi.mock("../../src/lib/auth/client", () => ({
+vi.mock("../src/lib/db/client", () => ({ getDb: vi.fn(() => ({})) }));
+vi.mock("../src/lib/redis/client", () => ({ getRedis: vi.fn(() => ({})) }));
+vi.mock("../src/lib/auth/client", () => ({
   getAuth: vi.fn(() => ({ handler: () => new Response("auth response") })),
 }));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { PushTokensRepository } from "../../../src/features/push-tokens/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { pushTokens } from "../../../src/lib/db/schema";
-import { PushTokensRepository } from "../../../src/routes/push-tokens/repository";
 
 describe("PushTokensRepository", () => {
   it("token の upsert を実行する", async () => {

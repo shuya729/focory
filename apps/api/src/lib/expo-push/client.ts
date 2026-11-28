@@ -1,4 +1,4 @@
-import { ConfigurationError } from "../errors";
+import { ConfigurationError } from "../../errors";
 
 const DEVICE_NOT_REGISTERED_ERROR = "DeviceNotRegistered";
 const EXPO_PUSH_HEADERS = {

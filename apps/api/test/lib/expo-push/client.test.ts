@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PushNotificationService } from "../../src/services/push-notifications";
+import { PushNotificationService } from "../../../src/lib/expo-push/client";
 
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {

@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigurationError, TextGenerationError } from "../../../src/errors";
+import { MessagesRepository } from "../../../src/features/messages/repository";
+import messagesRoute from "../../../src/features/messages/route";
+import { postMessageResponseSchema } from "../../../src/features/messages/schemas";
+import { MessagesService } from "../../../src/features/messages/service";
+import { LlmService } from "../../../src/lib/llm/client";
 import { handleError } from "../../../src/middleware/handle-error";
-import { MessagesRepository } from "../../../src/routes/messages/repository";
-import messagesRoute from "../../../src/routes/messages/route";
-import { postMessageResponseSchema } from "../../../src/routes/messages/schemas";
-import { MessagesService } from "../../../src/routes/messages/service";
-import { LlmService } from "../../../src/services/llm";
 
 const evalScript = vi.fn();
 

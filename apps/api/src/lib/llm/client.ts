@@ -1,4 +1,4 @@
-import { ConfigurationError, TextGenerationError } from "../errors";
+import { ConfigurationError, TextGenerationError } from "../../errors";
 
 interface LlmChoiceMessageContentPart {
   text?: string;

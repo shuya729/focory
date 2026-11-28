@@ -4,7 +4,7 @@ import {
   SaveFailedError,
   TextGenerationError,
 } from "../../../src/errors";
-import { MessagesService } from "../../../src/routes/messages/service";
+import { MessagesService } from "../../../src/features/messages/service";
 
 describe("MessagesService", () => {
   afterEach(() => {

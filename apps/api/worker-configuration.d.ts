@@ -3,7 +3,7 @@
 // Runtime types generated with workerd@1.20260301.1 2025-12-17 nodejs_compat
 declare namespace Cloudflare {
 	interface GlobalProps {
-		mainModule: typeof import("./src/routes/route");
+		mainModule: typeof import("./src/index");
 	}
 	interface Env {
 		HYPERDRIVE: Hyperdrive;

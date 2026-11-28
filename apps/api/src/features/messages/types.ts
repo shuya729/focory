@@ -1,4 +1,4 @@
-import type { PushNotificationPayload } from "../../services/push-notifications";
+import type { PushNotificationPayload } from "../../lib/expo-push/client";
 import type { BEHAVIOR_VALUES, MESSAGE_TYPE_VALUES } from "./constants";
 
 export type MessageType = (typeof MESSAGE_TYPE_VALUES)[number];

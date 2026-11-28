@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SaveFailedError } from "../../../src/errors";
-import { PushTokensService } from "../../../src/routes/push-tokens/service";
+import { PushTokensService } from "../../../src/features/push-tokens/service";
 
 describe("PushTokensService", () => {
   it("upsert した token を返す", async () => {

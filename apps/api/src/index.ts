@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { logger } from "hono/logger";
-import apiCors from "../middleware/api-cors";
-import { handleError } from "../middleware/handle-error";
-import withClients, { type ClientsVariables } from "../middleware/with-clients";
-import contacts from "./contacts/route";
-import messages from "./messages/route";
-import pushTokens from "./push-tokens/route";
+import contacts from "./features/contacts/route";
+import messages from "./features/messages/route";
+import pushTokens from "./features/push-tokens/route";
+import apiCors from "./middleware/api-cors";
+import { handleError } from "./middleware/handle-error";
+import withClients, { type ClientsVariables } from "./middleware/with-clients";
 
 const app = new Hono<{
   Variables: ClientsVariables;

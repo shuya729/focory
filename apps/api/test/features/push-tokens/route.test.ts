@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PushTokensRepository } from "../../../src/features/push-tokens/repository";
+import pushTokensRoute from "../../../src/features/push-tokens/route";
+import { postPushTokenResponseSchema } from "../../../src/features/push-tokens/schemas";
+import { PushTokensService } from "../../../src/features/push-tokens/service";
 import { handleError } from "../../../src/middleware/handle-error";
-import { PushTokensRepository } from "../../../src/routes/push-tokens/repository";
-import pushTokensRoute from "../../../src/routes/push-tokens/route";
-import { postPushTokenResponseSchema } from "../../../src/routes/push-tokens/schemas";
-import { PushTokensService } from "../../../src/routes/push-tokens/service";
 
 describe("POST /v1/push-tokens", () => {
   let app: Hono<{

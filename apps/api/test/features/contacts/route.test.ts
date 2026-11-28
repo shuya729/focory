@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ContactsRepository } from "../../../src/features/contacts/repository";
+import contactsRoute from "../../../src/features/contacts/route";
+import { postContactResponseSchema } from "../../../src/features/contacts/schemas";
+import { ContactsService } from "../../../src/features/contacts/service";
 import { handleError } from "../../../src/middleware/handle-error";
-import { ContactsRepository } from "../../../src/routes/contacts/repository";
-import contactsRoute from "../../../src/routes/contacts/route";
-import { postContactResponseSchema } from "../../../src/routes/contacts/schemas";
-import { ContactsService } from "../../../src/routes/contacts/service";
 
 describe("POST /v1/contacts", () => {
   let app: Hono<{

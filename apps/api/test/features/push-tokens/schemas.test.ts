@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postPushTokenJsonSchema } from "../../../src/routes/push-tokens/schemas";
+import { postPushTokenJsonSchema } from "../../../src/features/push-tokens/schemas";
 
 describe("postPushTokenJsonSchema", () => {
   it("Expo push token を受け入れる", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postMessageJsonSchema } from "../../../src/routes/messages/schemas";
+import { postMessageJsonSchema } from "../../../src/features/messages/schemas";
 
 describe("postMessageJsonSchema", () => {
   it("elapsedSec が durationSec 以下なら受け入れる", () => {

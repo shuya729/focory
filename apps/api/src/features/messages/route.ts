@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
+import { PushNotificationService } from "../../lib/expo-push/client";
+import { LlmService } from "../../lib/llm/client";
 import { createRateLimit } from "../../middleware/rate-limit";
 import requireAuth, {
   type RequireAuthVariables,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponseSchema } from "../../schemas/error";
-import { LlmService } from "../../services/llm";
-import { PushNotificationService } from "../../services/push-notifications";
 import { PushTokensRepository } from "../push-tokens/repository";
 import { MESSAGE_RATE_LIMIT } from "./constants";
 import { MessagesRepository } from "./repository";
