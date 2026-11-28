@@ -4,7 +4,7 @@ import { PageIndicatorDots } from "@/components/elements/page-indicator-dots";
 import { useInitialPushTokenRegistration } from "@/hooks/use-initial-push-token-registration";
 
 export const unstable_settings = {
-  initialRouteName: "index",
+  anchor: "index",
 };
 
 export default function TabsLayout() {
