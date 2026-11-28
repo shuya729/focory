@@ -3,22 +3,16 @@ import { TIMER_TICK_INTERVAL_MS } from "@/constants/timer-constants";
 import { timerRepository } from "@/repositories/timer-repository";
 import { timerReducer } from "@/services/timer-reducer";
 import { useSettingsStore } from "@/stores/settings-store";
-import type {
-  StoredTimer,
-  TimerAction,
-  TimerMessageState,
-  TimerState,
-} from "@/types/timer";
+import { useTimerMessageStore } from "@/stores/timer-message-store";
+import type { StoredTimer, TimerAction, TimerState } from "@/types/timer";
 import {
   calculateElapsedSeconds,
   clampTimerDurationSeconds,
 } from "@/utils/timer-utils";
 import { showErrorToast } from "@/utils/toast-utils";
 import { useTimerLifecycle } from "./use-timer-lifecycle";
-import { useTimerMessage } from "./use-timer-message";
 
 export interface TimerSnapshot {
-  timerMessageState: TimerMessageState;
   timerState: TimerState;
 }
 export interface TimerActions {
@@ -44,8 +38,10 @@ const readLatestTimer = (): StoredTimer | null => {
 };
 
 export function useTimerRuntime() {
-  const { clearTimerMessage, queueTimerMessageUpdate, timerMessageState } =
-    useTimerMessage();
+  const queueTimerMessageUpdate = useTimerMessageStore(
+    (state) => state.request
+  );
+  const clearTimerMessage = useTimerMessageStore((state) => state.clear);
   const [timerState, dispatchToReducer] = useReducer(timerReducer, {
     status: "restoring",
   });
@@ -246,9 +242,6 @@ export function useTimerRuntime() {
     }),
     [preferredDurationSeconds, saveTimerDuration]
   );
-  const snapshot = useMemo(
-    () => ({ timerMessageState, timerState }),
-    [timerMessageState, timerState]
-  );
+  const snapshot = useMemo(() => ({ timerState }), [timerState]);
   return { actions, preference, snapshot };
 }

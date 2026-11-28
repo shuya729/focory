@@ -7,6 +7,3 @@ export const LOCAL_MUTATION_OPTIONS = {
   networkMode: "always",
   retry: false,
 } as const;
-export const LOCAL_QUERY_KEYS = {
-  timerMessage: ["local", "timer-message"],
-} as const;

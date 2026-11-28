@@ -33,12 +33,10 @@ vi.mock("@/lib/kv/client", () => ({
   getKVItem: () => null,
   setKVItem: vi.fn(),
 }));
-vi.mock("@/hooks/use-timer-message", () => ({
-  useTimerMessage: () => ({
-    clearTimerMessage: mocks.clear,
-    queueTimerMessageUpdate: mocks.message,
-    timerMessageState: { hasMessage: false, isGenerating: false, message: "" },
-  }),
+vi.mock("@/stores/timer-message-store", () => ({
+  useTimerMessageStore: (
+    selector: (state: { request: unknown; clear: unknown }) => unknown
+  ) => selector({ request: mocks.message, clear: mocks.clear }),
 }));
 vi.mock("@/hooks/use-timer-lifecycle", () => ({
   useTimerLifecycle: mocks.lifecycle,
