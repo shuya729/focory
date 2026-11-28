@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm/pg-core/expressions";
 import type { DbClient } from "../../lib/db/client";
 import { pushTokens } from "../../lib/db/schema";
 
-import type { PushTokensRepositoryInterface, StoredPushToken } from "./types";
+import type { PushTokensRepository, StoredPushToken } from "./types";
 
-export class PushTokensRepository implements PushTokensRepositoryInterface {
+export class DrizzlePushTokensRepository implements PushTokensRepository {
   private readonly db: DbClient;
 
   constructor(db: DbClient) {

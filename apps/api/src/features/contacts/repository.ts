@@ -1,12 +1,12 @@
 import type { DbClient } from "../../lib/db/client";
 import { contacts } from "../../lib/db/schema";
 import type {
-  ContactsRepositoryInterface,
+  ContactsRepository,
   CreateContactInput,
   StoredContact,
 } from "./types";
 
-export class ContactsRepository implements ContactsRepositoryInterface {
+export class DrizzleContactsRepository implements ContactsRepository {
   private readonly db: DbClient;
 
   constructor(db: DbClient) {

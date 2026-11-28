@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { PushTokensRepository } from "../../../src/features/push-tokens/repository";
+import { DrizzlePushTokensRepository } from "../../../src/features/push-tokens/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { pushTokens } from "../../../src/lib/db/schema";
 
-describe("PushTokensRepository", () => {
+describe("DrizzlePushTokensRepository", () => {
   it("token の upsert を実行する", async () => {
     const storedPushToken = {
       token: "ExponentPushToken[abc123]",
@@ -21,7 +21,7 @@ describe("PushTokensRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new PushTokensRepository({
+    const repository = new DrizzlePushTokensRepository({
       insert,
     } as unknown as DbClient);
 

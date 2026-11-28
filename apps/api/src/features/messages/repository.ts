@@ -3,11 +3,11 @@ import { messages } from "../../lib/db/schema";
 import { BEHAVIOR_VALUES } from "./constants";
 import type {
   CreateMessageValue,
-  MessagesRepositoryInterface,
+  MessagesRepository,
   StoredMessage,
 } from "./types";
 
-export class MessagesRepository implements MessagesRepositoryInterface {
+export class DrizzleMessagesRepository implements MessagesRepository {
   private readonly db: DbClient;
 
   constructor(db: DbClient) {

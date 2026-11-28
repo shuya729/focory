@@ -1,14 +1,14 @@
 import { SaveFailedError } from "../../errors";
 import type {
-  ContactsRepositoryInterface,
+  ContactsRepository,
   CreateContactInput,
   StoredContact,
 } from "./types";
 
 export class ContactsService {
-  private readonly repository: ContactsRepositoryInterface;
+  private readonly repository: ContactsRepository;
 
-  constructor(repository: ContactsRepositoryInterface) {
+  constructor(repository: ContactsRepository) {
     this.repository = repository;
   }
 

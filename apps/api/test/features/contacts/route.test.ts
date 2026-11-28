@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ContactsRepository } from "../../../src/features/contacts/repository";
+import { DrizzleContactsRepository } from "../../../src/features/contacts/repository";
 import contactsRoute from "../../../src/features/contacts/route";
 import { postContactResponseSchema } from "../../../src/features/contacts/schemas";
 import { ContactsService } from "../../../src/features/contacts/service";
@@ -100,7 +100,7 @@ describe("POST /v1/contacts", () => {
     ],
   ])("%s場合は共通ハンドラーが 500 を返す", async (_, result, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const create = vi.spyOn(ContactsRepository.prototype, "create");
+    const create = vi.spyOn(DrizzleContactsRepository.prototype, "create");
     if (result instanceof Error) {
       create.mockRejectedValue(result);
     } else {

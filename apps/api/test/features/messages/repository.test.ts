@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { MessagesRepository } from "../../../src/features/messages/repository";
+import { DrizzleMessagesRepository } from "../../../src/features/messages/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { messages } from "../../../src/lib/db/schema";
 
-describe("MessagesRepository", () => {
+describe("DrizzleMessagesRepository", () => {
   it("message を作成して返す", async () => {
     const storedMessage = {
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
@@ -25,7 +25,7 @@ describe("MessagesRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new MessagesRepository({
+    const repository = new DrizzleMessagesRepository({
       insert,
     } as unknown as DbClient);
 
@@ -56,7 +56,7 @@ describe("MessagesRepository", () => {
     expect(result).toEqual(storedMessage);
   });
   it("DB に不正な behavior が保存されている場合は返却を拒否する", async () => {
-    const repository = new MessagesRepository({
+    const repository = new DrizzleMessagesRepository({
       insert: vi.fn().mockReturnValue({
         values: vi.fn().mockReturnValue({
           returning: vi.fn().mockResolvedValue([{ behavior: "unknown" }]),

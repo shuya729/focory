@@ -1,14 +1,14 @@
 import { SaveFailedError } from "../../errors";
 import type {
-  PushTokensRepositoryInterface,
+  PushTokensRepository,
   SavePushTokenInput,
   StoredPushToken,
 } from "./types";
 
 export class PushTokensService {
-  private readonly repository: Pick<PushTokensRepositoryInterface, "upsert">;
+  private readonly repository: PushTokensRepository;
 
-  constructor(repository: Pick<PushTokensRepositoryInterface, "upsert">) {
+  constructor(repository: PushTokensRepository) {
     this.repository = repository;
   }
 

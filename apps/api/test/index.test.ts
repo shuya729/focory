@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContactsRepository } from "../src/features/contacts/repository";
+import { DrizzleContactsRepository } from "../src/features/contacts/repository";
 import app from "../src/index";
 
 vi.mock("../src/lib/db/client", () => ({ createDb: vi.fn(() => ({})) }));
@@ -25,7 +25,7 @@ describe("API アプリの組み立て", () => {
 
   it("実際のアプリに共通エラーハンドラーが登録されている", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(ContactsRepository.prototype, "create").mockRejectedValue(
+    vi.spyOn(DrizzleContactsRepository.prototype, "create").mockRejectedValue(
       new Error("private database details")
     );
     const response = await app.request(

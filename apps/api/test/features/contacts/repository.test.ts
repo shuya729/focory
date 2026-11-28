@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { ContactsRepository } from "../../../src/features/contacts/repository";
+import { DrizzleContactsRepository } from "../../../src/features/contacts/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { contacts } from "../../../src/lib/db/schema";
 
-describe("ContactsRepository", () => {
+describe("DrizzleContactsRepository", () => {
   it("contact を作成して返す", async () => {
     const storedContact = {
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
@@ -20,7 +20,7 @@ describe("ContactsRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new ContactsRepository({
+    const repository = new DrizzleContactsRepository({
       insert,
     } as unknown as DbClient);
 

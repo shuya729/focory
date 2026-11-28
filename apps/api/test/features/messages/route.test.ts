@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigurationError, TextGenerationError } from "../../../src/errors";
-import { MessagesRepository } from "../../../src/features/messages/repository";
+import { DrizzleMessagesRepository } from "../../../src/features/messages/repository";
 import messagesRoute from "../../../src/features/messages/route";
 import { postMessageResponseSchema } from "../../../src/features/messages/schemas";
 import { MessagesService } from "../../../src/features/messages/service";
@@ -179,7 +179,7 @@ describe("POST /v1/messages", () => {
   ])("生成エラーを共通ハンドラーが HTTP %i へ変換する", async (error, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(LlmService.prototype, "generateText").mockRejectedValue(error);
-    const create = vi.spyOn(MessagesRepository.prototype, "create");
+    const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");
     const response = await app.request(
       "/v1/messages",
       {
@@ -209,7 +209,7 @@ describe("POST /v1/messages", () => {
     vi.spyOn(LlmService.prototype, "generateText").mockResolvedValue(
       "生成したメッセージ"
     );
-    const create = vi.spyOn(MessagesRepository.prototype, "create");
+    const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");
     if (result instanceof Error) {
       create.mockRejectedValue(result);
     } else {

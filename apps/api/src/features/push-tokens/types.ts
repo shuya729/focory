@@ -8,7 +8,7 @@ export interface StoredPushToken extends SavePushTokenInput {
   updatedAt: Date;
 }
 
-export interface PushTokensRepositoryInterface {
+export interface PushTokensRepository {
   upsert(userId: string, token: string): Promise<StoredPushToken | undefined>;
   findByUserId(userId: string): Promise<StoredPushToken[]>;
   deleteByToken(token: string): Promise<StoredPushToken | undefined>;

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PushTokensRepository } from "../../../src/features/push-tokens/repository";
+import { DrizzlePushTokensRepository } from "../../../src/features/push-tokens/repository";
 import pushTokensRoute from "../../../src/features/push-tokens/route";
 import { postPushTokenResponseSchema } from "../../../src/features/push-tokens/schemas";
 import { PushTokensService } from "../../../src/features/push-tokens/service";
@@ -97,7 +97,7 @@ describe("POST /v1/push-tokens", () => {
   });
   it("保存結果がない場合は共通ハンドラーが 500 を返す", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(PushTokensRepository.prototype, "upsert").mockResolvedValue(
+    vi.spyOn(DrizzlePushTokensRepository.prototype, "upsert").mockResolvedValue(
       undefined
     );
     const response = await app.request("/v1/push-tokens", {

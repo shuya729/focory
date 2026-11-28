@@ -10,6 +10,6 @@ export interface StoredContact extends CreateContactInput {
   updatedAt: Date;
 }
 
-export interface ContactsRepositoryInterface {
+export interface ContactsRepository {
   create(input: CreateContactInput): Promise<StoredContact | undefined>;
 }

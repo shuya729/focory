@@ -27,7 +27,7 @@ export interface StoredMessage extends Omit<CreateMessageValue, "userId"> {
   updatedAt: Date;
 }
 
-export interface MessagesRepositoryInterface {
+export interface MessagesRepository {
   create(value: CreateMessageValue): Promise<StoredMessage | undefined>;
 }
 
@@ -43,7 +43,7 @@ export interface UserPushNotificationService {
 }
 
 export interface MessagesServiceDependencies {
-  repository: MessagesRepositoryInterface;
+  repository: MessagesRepository;
   llmService: TextGenerationService;
   pushNotificationService: UserPushNotificationService;
 }

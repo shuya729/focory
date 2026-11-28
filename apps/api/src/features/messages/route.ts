@@ -8,9 +8,9 @@ import requireAuth, {
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponseSchema } from "../../schemas/error";
-import { PushTokensRepository } from "../push-tokens/repository";
+import { DrizzlePushTokensRepository } from "../push-tokens/repository";
 import { MESSAGE_RATE_LIMIT } from "./constants";
-import { MessagesRepository } from "./repository";
+import { DrizzleMessagesRepository } from "./repository";
 import { postMessageJsonSchema, postMessageResponseSchema } from "./schemas";
 import { MessagesService } from "./service";
 
@@ -80,7 +80,7 @@ const app = new Hono<{
     const userId = c.get("userId");
     const json = c.req.valid("json");
     const service = new MessagesService({
-      repository: new MessagesRepository(db),
+      repository: new DrizzleMessagesRepository(db),
       llmService: new LlmService({
         apiKey: c.env.GCP_API_KEY,
         location: c.env.GCP_LOCATION,
@@ -88,7 +88,7 @@ const app = new Hono<{
         modelId: c.env.LLM_MODEL_ID,
       }),
       pushNotificationService: new PushNotificationService(
-        new PushTokensRepository(db),
+        new DrizzlePushTokensRepository(db),
         {
           receiptsUrl: c.env.EXPO_PUSH_RECEIPTS_URL,
           sendUrl: c.env.EXPO_PUSH_SEND_URL,
