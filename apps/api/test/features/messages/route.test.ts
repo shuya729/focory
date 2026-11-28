@@ -168,12 +168,12 @@ describe("POST /v1/messages", () => {
         cause: new Error("private upstream details"),
       }),
       502,
-      "Failed to generate text",
+      "Failed to generate message",
     ],
     [
       new ConfigurationError("LLM is not configured"),
       500,
-      "LLM is not configured",
+      "Internal server error",
     ],
   ])("生成エラーを共通ハンドラーが HTTP %i へ変換する", async (error, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -201,7 +201,7 @@ describe("POST /v1/messages", () => {
   });
 
   it.each([
-    [undefined, 500, "Failed to save message"],
+    [undefined, 500, "Internal server error"],
     [new Error("private database details"), 500, "Internal server error"],
   ])("保存失敗を共通ハンドラーが 500 へ変換する", async (result, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);

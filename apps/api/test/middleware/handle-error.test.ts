@@ -25,15 +25,15 @@ describe("handleError", () => {
     {
       error: new SaveFailedError("Failed to save contact"),
       status: 500,
-      message: "Failed to save contact",
+      message: "Internal server error",
     },
     {
       error: new ConfigurationError("LLM is not configured"),
       status: 500,
-      message: "LLM is not configured",
+      message: "Internal server error",
     },
     {
-      error: new TextGenerationError("Failed to generate message", {
+      error: new TextGenerationError("Failed to generate text", {
         cause: new Error("private generation details"),
       }),
       status: 502,
@@ -44,7 +44,7 @@ describe("handleError", () => {
       status: 500,
       message: "Internal server error",
     },
-  ])("$message を $status として返し、内部の原因を公開しない", async ({
+  ])("$error.constructor.name を $status / $message として返し、内部の原因を公開しない", async ({
     error,
     status,
     message,

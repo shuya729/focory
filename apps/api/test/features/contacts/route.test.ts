@@ -92,7 +92,7 @@ describe("POST /v1/contacts", () => {
     });
   });
   it.each([
-    ["保存結果がない", undefined, "Failed to save contact"],
+    ["保存結果がない", undefined, "Internal server error"],
     [
       "DB が失敗する",
       new Error("private database details"),

@@ -107,7 +107,7 @@ describe("POST /v1/push-tokens", () => {
     });
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Failed to save push token",
+      error: "Internal server error",
     });
   });
   it("不正な token なら共通ハンドラーが 400 を返す", async () => {
