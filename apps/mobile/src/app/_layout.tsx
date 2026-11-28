@@ -15,7 +15,7 @@ import { Toaster } from "@/components/elements/toaster";
 import { TimerProvider } from "@/contexts/timer-context";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { createQueryClient } from "@/lib/query/client";
-import { NAV_THEME } from "@/theme";
+import { NAV_THEME, THEME } from "@/theme";
 
 preventAutoHideAsync();
 
@@ -68,8 +68,11 @@ export default function RootLayout() {
                 <Stack.Screen
                   name="timer-picker-modal"
                   options={{
-                    animation: "none",
-                    presentation: "transparentModal",
+                    // 中身の下にシートの余白が出るため、背景色をアプリに揃える
+                    contentStyle: { backgroundColor: THEME.light.background },
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetCornerRadius: 24,
                   }}
                 />
               </Stack>
