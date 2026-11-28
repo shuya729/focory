@@ -24,9 +24,7 @@ Request
   -> Response (typed by schemas.ts)
 ```
 
-service は Hono / Drizzle / 具体的な外部クライアントに依存せず、`types.ts` の契約だけを利用します。具体的な依存は route で組み立てます。Messages の Repository・LLM クライアント・通知サービスも route で明示的に組み立てます。
-
-import の向きは `features -> lib` の一方向です。`lib/` のクライアントは自身の型を自身で定義し、`features/` を import しません。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
+service は Hono / Drizzle / 具体的な外部クライアントに依存せず、`types.ts` の契約だけを利用します。具体的な依存は route で組み立てます。Messages の Repository・LLM クライアント・通知サービスも route で明示的に組み立てます。import の向きは `features -> lib` の一方向です。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
 
 ### 2. リクエストスコープ DI（withClients）
 
@@ -56,9 +54,7 @@ OpenAPI の更新は `pnpm -F api gen-openapi` を実行します。
 
 `src/middleware/handle-error.ts` を `app.onError(...)` に登録し、エラー形式を統一しています。
 
-- `ValidationError`: `400`
 - `HTTPException`: `{ "error": "<message>" }` + 指定ステータス
-- `TextGenerationError`: `502 Failed to generate message`
 - その他例外: `500 Internal server error`（5xx は内部の文言を返さず、詳細はログにのみ残す）
 
 ### 6. レート制限

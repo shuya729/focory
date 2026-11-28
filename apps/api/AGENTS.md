@@ -8,31 +8,25 @@
 
 `src/features/<domain>` は次の責務分離を必須とする。
 
-- `route.ts`: ルーティング定義、ミドルウェア合成、HTTP 入出力（HTTP を公開しないドメインでは不要。例: `push-notifications`）
+- `route.ts`: ルーティング定義、ミドルウェア合成、HTTP 入出力
 - `service.ts`: ユースケース実装、アプリケーションルール
 - `types.ts`: ユースケースの入力・結果・依存の契約
 - `repository.ts`: Drizzle による永続化アクセス
 - `schemas.ts`: Zod スキーマ、`z.infer` 型
 
+HTTP を公開しない・永続化しないドメインでは `route.ts` / `schemas.ts` / `repository.ts` を置かない（例: `push-notifications`）
+
 必要に応じて `utils.ts` / `constants.ts` を同ディレクトリへ追加
 複数ドメインで再利用が確定した時だけ `src/types` / `src/utils` / `src/constants` へ昇格
 
-外部サービス・インフラのクライアントは `src/lib/<name>/client.ts` に置く（DB / Redis / Auth / LLM / Expo Push など）。
-
-### 命名
-
-- repository: インターフェースは `types.ts` の `XxxRepository`、Drizzle 実装は `repository.ts` の `DrizzleXxxRepository`。`Interface` サフィックスや `I` プレフィックスは付けない
-- 外部クライアント: `XxxClient`（例: `LlmClient`, `ExpoPushClient`）。`Service` は `features/` のアプリケーション層だけに使う
-- クライアントのファクトリ: `createXxx`（例: `createDb`）。毎回新しく生成するため `get` は使わない
-- Context 変数: `db` / `redis` / `auth` のように略さない
+外部サービス・インフラのクライアントは `src/lib/<name>/client.ts` に `XxxClient` として置く。`Service` は `features/` のアプリケーション層だけに使う
 
 ### 呼び出し順と依存方向
 
 実行時は `route -> service -> repository`。
 
 - import の向きは `features -> lib` の一方向。`lib/` から `features/` を import しない
-- service が使う依存の契約（ポート）は、使う側の `types.ts` に定義する。`lib/` のクライアントや repository は構造的に契約を満たせばよく、契約を import して `implements` する必要はない
-- `lib/` のクライアントは自身の入出力型を自身のファイルで定義・export する
+- service が使う依存の契約は使う側の `types.ts` に定義する。`lib/` のクライアントは契約を import せず、構造的に満たす
 
 - `route.ts` で具体的な依存を組み立てて service へ渡す。repository の操作は直接呼ばない
 - `repository.ts` に認証・認可・HTTP レスポンス整形を入れない
@@ -81,8 +75,6 @@
 - `test/features/<domain>/service.test.ts`
 - `test/features/<domain>/repository.test.ts`
 - `test/features/<domain>/schemas.test.ts`
-
-`lib/` のクライアントを追加・変更した時は `test/lib/<name>/client.test.ts` を追加する
 
 ミドルウェア追加・変更時は `test/middleware/*.test.ts` を必ず追加し、`test/helpers` の既存テストヘルパーを優先利用
 
