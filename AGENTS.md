@@ -728,3 +728,29 @@
 * セキュリティは後付けではなく設計段階から組み込む
 * 自動ツール（Ultracite/Biome）で直せる問題は自動化し、人間は設計・命名・業務ロジック・安全性に集中する
 * 迷ったら「読みやすい・単純・明示的・安全」な選択をする
+
+---
+
+## Cursor Cloud specific instructions
+
+この環境には Docker がない。API のローカル依存は次で起動する。
+
+* PostgreSQL 18（PGDG）。マイグレーションが `uuidv7()` を使うため、Ubuntu 標準の PostgreSQL 16 では失敗する。クラスタは `sudo pg_ctlcluster 18 main start`。`/usr/sbin/policy-rc.d` が systemd の自動起動を拒否する。
+* Redis は `redis-server --daemonize yes --bind 127.0.0.1`。
+* Upstash REST 互換プロキシは `node scripts/upstash-redis-proxy.mjs`（`127.0.0.1:8079`、token `password`）。依存の `ioredis` は `/opt/srh` に入れる。`apps/api/.env.example` の `REDIS_URL` は `http://127.0.0.1:8079`。
+* DB は `postgresql://user:password@127.0.0.1:5432/db`。初回だけ `pnpm -F api db:migrate`。
+
+pnpm 10 は依存の build script を既定で実行しない。`workerd` と `esbuild` が無いと Wrangler が起動しない。`pnpm-workspace.yaml` の `allowBuilds` を維持し、依存を入れ直したあとは `pnpm approve-builds --all && pnpm rebuild` を実行する。
+
+起動は `scripts/cloud-env-install.sh`（依存関係、PostgreSQL 18、Redis、プロキシ、`.dev.vars`、マイグレーション）と `scripts/cloud-env-start.sh`（サービス再起動のあと Web と API）。手動で開発サーバーだけ上げる場合:
+
+```bash
+CI=true WRANGLER_SEND_METRICS=false pnpm -F api dev
+NEXT_TELEMETRY_DISABLED=1 pnpm -F web dev --hostname 127.0.0.1 --port 3000
+```
+
+* Web は `http://127.0.0.1:3000`、API は `http://127.0.0.1:8787`。動作確認は `GET /v1/auth/ok` と、お問い合わせフォーム（`POST /v1/contacts`）でできる。
+* Next.js 16 は初回の `next dev` がセキュリティ警告で終了コード 1 になる。同じコマンドをもう一度実行すると起動する。
+* `GCP_API_KEY` が空でも API と Web は起動する。AI メッセージ生成（`/v1/messages`）だけは実キーが必要。
+* 秘密情報は `apps/api/.dev.vars`（Wrangler）と `apps/api/.env`（drizzle-kit）に置く。Git にコミットしない。
+* モバイル（Expo）は iOS / Android シミュレータが無いため、この VM では実機起動できない。`pnpm -F mobile typecheck` は実行できる。
