@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { type ReactNode, StrictMode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { usePushTokenRegistration } from "@/hooks/use-push-token-registration";
+
+const mocks = vi.hoisted(() => ({
+  getToken: vi.fn(),
+  post: vi.fn(),
+  toast: vi.fn(),
+}));
+vi.mock("@/lib/notifications/client", () => ({
+  getCurrentDevicePushToken: mocks.getToken,
+}));
+vi.mock("@/lib/api/client", () => ({ fetchClient: { POST: mocks.post } }));
+vi.mock("@/utils/toast-utils", () => ({ showErrorToast: mocks.toast }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.getToken.mockResolvedValue("token");
+  mocks.post.mockResolvedValue({ data: {} });
+});
+afterEach(cleanup);
+
+it("マウント時に取得したトークンを一度だけ登録する", async () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <StrictMode>{children}</StrictMode>
+  );
+  const { rerender } = renderHook(() => usePushTokenRegistration(), {
+    wrapper,
+  });
+  rerender();
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+  expect(mocks.post).toHaveBeenCalledWith("/v1/push-tokens", {
+    body: { token: "token" },
+  });
+});
+it("許可されずトークンがなければAPIを呼ばない", async () => {
+  mocks.getToken.mockResolvedValue(null);
+  renderHook(() => usePushTokenRegistration());
+  await waitFor(() => expect(mocks.getToken).toHaveBeenCalledTimes(1));
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(mocks.toast).not.toHaveBeenCalled();
+});
+it.each([
+  ["トークン取得", () => mocks.getToken.mockRejectedValue(new Error("denied"))],
+  ["API登録", () => mocks.post.mockResolvedValue({ error: { error: "bad" } })],
+])("%s の失敗を通知する", async (_label, arrange) => {
+  arrange();
+  renderHook(() => usePushTokenRegistration());
+  await waitFor(() =>
+    expect(mocks.toast).toHaveBeenCalledWith("通知設定の登録に失敗しました")
+  );
+});

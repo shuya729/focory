@@ -1,7 +1,7 @@
 import { TopTabs } from "expo-router/js-top-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageIndicatorDots } from "@/components/elements/page-indicator-dots";
-import { useInitialPushTokenRegistration } from "@/hooks/use-initial-push-token-registration";
+import { usePushTokenRegistration } from "@/hooks/use-push-token-registration";
 import { useTimerRuntime } from "@/hooks/use-timer-runtime";
 
 export const unstable_settings = {
@@ -9,7 +9,7 @@ export const unstable_settings = {
 };
 
 export default function TabsLayout() {
-  useInitialPushTokenRegistration();
+  usePushTokenRegistration();
   useTimerRuntime();
 
   return (

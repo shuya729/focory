@@ -1,9 +1,0 @@
-export const LOCAL_QUERY_OPTIONS = {
-  networkMode: "always",
-  retry: false,
-  staleTime: Number.POSITIVE_INFINITY,
-} as const;
-export const LOCAL_MUTATION_OPTIONS = {
-  networkMode: "always",
-  retry: false,
-} as const;

@@ -1,18 +1,16 @@
 import "react-native-get-random-values";
-import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "expo-router/react-navigation";
 import "../global.css";
 import { PortalHost } from "@rn-primitives/portal";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { hide, preventAutoHideAsync } from "expo-splash-screen";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toaster } from "@/components/elements/toaster";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
-import { createQueryClient } from "@/lib/query/client";
 import { NAV_THEME, THEME } from "@/theme";
 
 preventAutoHideAsync();
@@ -22,7 +20,6 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
-  const [queryClient] = useState(createQueryClient);
   const [loaded] = useFonts({
     "JetBrainsMono-Bold": require("../../assets/fonts/JetBrainsMono-Bold.ttf"),
     "JetBrainsMono-ExtraBold": require("../../assets/fonts/JetBrainsMono-ExtraBold.ttf"),
@@ -56,27 +53,25 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={NAV_THEME}>
-        <SafeAreaProvider>
-          <GestureHandlerRootView>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen
-                name="timer-picker-modal"
-                options={{
-                  contentStyle: { backgroundColor: THEME.light.background },
-                  presentation: "formSheet",
-                  sheetAllowedDetents: "fitToContents",
-                  sheetCornerRadius: 24,
-                }}
-              />
-            </Stack>
-            <PortalHost />
-            <Toaster />
-          </GestureHandlerRootView>
-        </SafeAreaProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <ThemeProvider value={NAV_THEME}>
+      <SafeAreaProvider>
+        <GestureHandlerRootView>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="timer-picker-modal"
+              options={{
+                contentStyle: { backgroundColor: THEME.light.background },
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetCornerRadius: 24,
+              }}
+            />
+          </Stack>
+          <PortalHost />
+          <Toaster />
+        </GestureHandlerRootView>
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }
