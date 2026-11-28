@@ -42,13 +42,6 @@ export const VERY_HIGH_DAY_CATEGORY: DayCategory = {
   maxSeconds: null,
 } as const;
 
-export const DAY_CATEGORY = {
-  NONE: NONE_DAY_CATEGORY,
-  LOW: LOW_DAY_CATEGORY,
-  MEDIUM: MEDIUM_DAY_CATEGORY,
-  HIGH: HIGH_DAY_CATEGORY,
-  VERY_HIGH: VERY_HIGH_DAY_CATEGORY,
-} as const;
 export const DAY_CATEGORIES: DayCategory[] = [
   NONE_DAY_CATEGORY,
   LOW_DAY_CATEGORY,

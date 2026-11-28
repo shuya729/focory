@@ -43,11 +43,6 @@ export const CONTACT_SETTING_LINK: SettingLink = {
   url: "https://focory.com/contact",
 } as const;
 
-export const SETTINGS_LINK = {
-  TERMS_OF_SERVICE: TERMS_OF_SERVICE_SETTING_LINK,
-  PRIVACY_POLICY: PRIVACY_POLICY_SETTING_LINK,
-  CONTACT: CONTACT_SETTING_LINK,
-} as const;
 export const SETTINGS_LINKS: SettingLink[] = [
   TERMS_OF_SERVICE_SETTING_LINK,
   PRIVACY_POLICY_SETTING_LINK,
