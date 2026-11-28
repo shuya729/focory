@@ -1,7 +1,8 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useCallback } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -30,11 +31,16 @@ function SettingsScreen() {
     handleChangeBehavior,
     handleChangeObjective,
     handleChangePurpose,
+    handleEndEditingObjective,
+    handleEndEditingPurpose,
     objective,
     onClickLink,
     purpose,
     selectedBehavior,
   } = useSettings();
+
+  // 横スワイプでタブを離れても入力欄のフォーカスが外れるよう、キーボードを閉じて onEndEditing を発火させる
+  useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
   return (
     <View className="flex-1 px-6 pt-2 pb-2">
@@ -65,6 +71,7 @@ function SettingsScreen() {
                 <Input
                   className="rounded-xl border-border bg-card text-sm shadow-none placeholder:text-muted-foreground"
                   onChangeText={handleChangeObjective}
+                  onEndEditing={handleEndEditingObjective}
                   placeholder="集中したいことを入力"
                   underlineColorAndroid="transparent"
                   value={objective}
@@ -75,6 +82,7 @@ function SettingsScreen() {
                 <Textarea
                   className="min-h-28 rounded-xl border-border bg-card text-sm leading-6 shadow-none placeholder:text-muted-foreground"
                   onChangeText={handleChangePurpose}
+                  onEndEditing={handleEndEditingPurpose}
                   placeholder="なぜそれをやりたいのか、理由を書いてみよう"
                   underlineColorAndroid="transparent"
                   value={purpose}

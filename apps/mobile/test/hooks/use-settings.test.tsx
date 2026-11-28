@@ -41,31 +41,63 @@ it("初期値を表示し、取得後に保存設定を表示する", () => {
   expect(result.current.purpose).toBe("理由");
   expect(result.current.selectedBehavior).toBe("rival");
 });
-it("入力を即時反映して保存要求し、再取得で編集中の値を消さない", () => {
-  const { result, rerender } = renderHook(() => useSettings(), {
+it("入力中は保存せず、編集終了時に入力中の値を保存する", () => {
+  const { result } = renderHook(() => useSettings(), {
     wrapper: context.wrapper,
   });
   act(() => {
     result.current.handleChangeObjective("新目的");
     result.current.handleChangePurpose("新理由");
-    result.current.handleChangeBehavior("coach");
   });
-  expect(mocks.save.mock.calls).toEqual([
-    [{ field: "objective", value: "新目的" }],
-    [{ field: "purpose", value: "新理由" }],
-    [{ field: "behavior", value: "coach" }],
-  ]);
-  mocks.data = { behavior: "rival", objective: "旧目的", purpose: "旧理由" };
-  rerender();
+  expect(mocks.save).not.toHaveBeenCalled();
   expect(result.current.objective).toBe("新目的");
-  expect(result.current.purpose).toBe("新理由");
+  act(() => {
+    result.current.handleEndEditingObjective();
+    result.current.handleEndEditingPurpose();
+  });
+  expect(mocks.save.mock.calls.map(([change]) => change)).toEqual([
+    { field: "objective", value: "新目的" },
+    { field: "purpose", value: "新理由" },
+  ]);
+});
+it("編集していないフィールドは編集終了時に保存しない", () => {
+  const { result } = renderHook(() => useSettings(), {
+    wrapper: context.wrapper,
+  });
+  act(() => result.current.handleEndEditingObjective());
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+it("振る舞いは選択した時点で保存する", () => {
+  const { result } = renderHook(() => useSettings(), {
+    wrapper: context.wrapper,
+  });
+  act(() => result.current.handleChangeBehavior("coach"));
+  expect(mocks.save.mock.calls.map(([change]) => change)).toEqual([
+    { field: "behavior", value: "coach" },
+  ]);
   expect(result.current.selectedBehavior).toBe("coach");
 });
-it("保存値が変わらなくても入力中の値を維持する", () => {
+it("保存に成功したら入力中の値を消し、保存済みの値を表示する", () => {
+  const { result, rerender } = renderHook(() => useSettings(), {
+    wrapper: context.wrapper,
+  });
+  act(() => result.current.handleChangeObjective("新目的"));
+  act(() => result.current.handleEndEditingObjective());
+  mocks.data = { behavior: "supporter", objective: "新目的", purpose: "" };
+  act(() => mocks.save.mock.calls[0]?.[1]?.onSuccess?.());
+  rerender();
+  expect(result.current.objective).toBe("新目的");
+  act(() => result.current.handleEndEditingObjective());
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+});
+it("保存に失敗したら入力中の値を残す", () => {
   const { result, rerender } = renderHook(() => useSettings(), {
     wrapper: context.wrapper,
   });
   act(() => result.current.handleChangeObjective("未保存"));
+  act(() => result.current.handleEndEditingObjective());
+  act(() => mocks.save.mock.calls[0]?.[1]?.onError?.());
+  mocks.data = { behavior: "rival", objective: "旧目的", purpose: "" };
   rerender();
   expect(result.current.objective).toBe("未保存");
 });
