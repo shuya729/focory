@@ -4,11 +4,9 @@ import {
   calculateElapsedSeconds,
   calculateRemainingSeconds,
   clampTimerDurationSeconds,
-  createIdleTimerState,
   formatCompactDuration,
   formatTimerClock,
   normalizePositiveTimerDurationSeconds,
-  restoreTimerState,
   splitTimerDurationSeconds,
   toTimerDurationSeconds,
 } from "@/utils/timer-utils";
@@ -43,17 +41,6 @@ describe("タイマーの時間計算", () => {
     expect(formatCompactDuration(3660)).toBe("1h 1m");
     expect(formatCompactDuration(120)).toBe("2m");
   });
-  it("待機状態はIDなし・停止中・設定時間の残り時間で作る", () => {
-    expect(createIdleTimerState(600)).toEqual({
-      currentTimerId: null,
-      currentArchiveId: null,
-      durationSeconds: 600,
-      endsAt: null,
-      remainingSeconds: 600,
-      isRunning: false,
-      isTransitioning: false,
-    });
-  });
   it.each([
     [10_000, 0, 10],
     [10_000, 1, 10],
@@ -63,56 +50,5 @@ describe("タイマーの時間計算", () => {
     [10_000, 15_000, 0],
   ])("終了予定時刻 %i・現在 %i の残り時間は %i 秒（端数は切り上げ、負にならない）", (endsAt, now, expected) => {
     expect(calculateRemainingSeconds(endsAt, now)).toBe(expected);
-  });
-});
-describe("保存タイマーの復元", () => {
-  it("保存値がなければ設定時間を復元する", () => {
-    expect(restoreTimerState(null, 600)).toEqual({
-      currentTimerId: null,
-      durationSeconds: 600,
-      remainingSeconds: 600,
-    });
-  });
-  it("未完了なら保存した経過時間を差し引く", () => {
-    expect(
-      restoreTimerState(
-        { id: "timer", durationSeconds: 900, elapsedSeconds: 300 },
-        600
-      )
-    ).toEqual({
-      currentTimerId: "timer",
-      durationSeconds: 900,
-      remainingSeconds: 600,
-    });
-  });
-  it("完了済みならタイマーIDを復元せず全時間を返す", () => {
-    expect(
-      restoreTimerState(
-        { id: "timer", durationSeconds: 600, elapsedSeconds: 600 },
-        600
-      )
-    ).toEqual({
-      currentTimerId: null,
-      durationSeconds: 600,
-      remainingSeconds: 600,
-    });
-  });
-  it("不正な保存時間を正規化し、リセット済みの経過0秒を復元する", () => {
-    expect(
-      restoreTimerState(
-        { id: "timer", durationSeconds: -1, elapsedSeconds: -1 },
-        600
-      )
-    ).toEqual({
-      currentTimerId: "timer",
-      durationSeconds: 600,
-      remainingSeconds: 600,
-    });
-    expect(
-      restoreTimerState(
-        { id: "timer", durationSeconds: 900, elapsedSeconds: 0 },
-        600
-      ).remainingSeconds
-    ).toBe(900);
   });
 });
