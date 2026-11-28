@@ -21,9 +21,9 @@ export function useTimerMessageStorage() {
     mutationFn: async (message: string | null) => {
       await client.cancelQueries({ queryKey: LOCAL_QUERY_KEYS.timerMessage });
       if (message === null) {
-        await timerMessageRepository.clear();
+        timerMessageRepository.clear();
       } else {
-        await timerMessageRepository.save(message);
+        timerMessageRepository.save(message);
       }
     },
     onSuccess: (_result, message) =>

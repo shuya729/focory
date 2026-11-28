@@ -1,14 +1,14 @@
 import Storage from "expo-sqlite/kv-store";
 import type { KVKey } from "./keys";
 
-export async function getKVItem(key: KVKey): Promise<string | null> {
-  return await Storage.getItem(key);
+export function getKVItem(key: KVKey): string | null {
+  return Storage.getItemSync(key);
 }
 
-export async function setKVItem(key: KVKey, value: string): Promise<void> {
-  await Storage.setItem(key, value);
+export function setKVItem(key: KVKey, value: string): void {
+  Storage.setItemSync(key, value);
 }
 
-export async function removeKVItem(key: KVKey): Promise<void> {
-  await Storage.removeItem(key);
+export function removeKVItem(key: KVKey): void {
+  Storage.removeItemSync(key);
 }

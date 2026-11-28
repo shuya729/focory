@@ -40,23 +40,6 @@ it("保存値を読み、保存・削除成功時にキャッシュも更新す�
   expect(mocks.save).toHaveBeenCalledWith("新値");
   expect(mocks.clear).toHaveBeenCalledTimes(1);
 });
-it("保存処理中に要求された削除を保存後に実行する", async () => {
-  const save = createDeferred<void>();
-  mocks.save.mockReturnValueOnce(save.promise);
-  const { result } = renderHook(() => useTimerMessageStorage(), {
-    wrapper: context.wrapper,
-  });
-  await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-  act(() => {
-    result.current.write("新値");
-    result.current.write(null);
-  });
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
-  expect(mocks.clear).not.toHaveBeenCalled();
-  await act(async () => save.resolve());
-  await waitFor(() => expect(mocks.clear).toHaveBeenCalledTimes(1));
-  await waitFor(() => expect(result.current.query.data).toBeNull());
-});
 it("削除後に届いた遅い初期読込でキャッシュを戻さない", async () => {
   const read = createDeferred<string>();
   mocks.read.mockReturnValueOnce(read.promise);
@@ -72,7 +55,9 @@ it.each([
   "save",
   "clear",
 ] as const)("%s の失敗時はキャッシュを変えずに通知する", async (operation) => {
-  mocks[operation].mockRejectedValue(new Error("Write failed"));
+  mocks[operation].mockImplementation(() => {
+    throw new Error("Write failed");
+  });
   const { result } = renderHook(() => useTimerMessageStorage(), {
     wrapper: context.wrapper,
   });
@@ -89,7 +74,9 @@ it.each([
   expect(mocks[operation]).toHaveBeenCalledTimes(1);
 });
 it("先の保存に失敗しても後続の削除を実行する", async () => {
-  mocks.save.mockRejectedValue(new Error("Write failed"));
+  mocks.save.mockImplementation(() => {
+    throw new Error("Write failed");
+  });
   const { result } = renderHook(() => useTimerMessageStorage(), {
     wrapper: context.wrapper,
   });

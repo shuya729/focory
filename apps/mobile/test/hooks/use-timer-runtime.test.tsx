@@ -2,15 +2,10 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useTimerRuntime } from "@/hooks/use-timer-runtime";
+import { useSettingsStore } from "@/stores/settings-store";
 import type { StoredTimer } from "@/types/timer";
 
-interface Callbacks<T> {
-  onSuccess?: (value: T) => void;
-  onError?: () => void;
-}
 const mocks = vi.hoisted(() => ({
-  duration: { isPending: false, data: 600 as number | undefined },
-  isSaving: false,
   latestTimer: undefined as StoredTimer | undefined,
   findLatestTimer: vi.fn(),
   startSession: vi.fn(),
@@ -18,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   pauseSession: vi.fn(),
   finishSession: vi.fn(),
   resetTimer: vi.fn(),
-  save: vi.fn<(duration: number, callbacks?: Callbacks<number>) => void>(),
+  save: vi.fn(),
   clear: vi.fn(),
   message: vi.fn(),
   lifecycle: vi.fn(),
@@ -34,11 +29,9 @@ vi.mock("@/repositories/timer-repository", () => ({
     resetTimer: mocks.resetTimer,
   },
 }));
-vi.mock("@/hooks/data/use-timer-preference-data", () => ({
-  useTimerPreferenceData: () => ({
-    query: mocks.duration,
-    save: { mutate: mocks.save, isPending: mocks.isSaving },
-  }),
+vi.mock("@/lib/kv/client", () => ({
+  getKVItem: () => null,
+  setKVItem: vi.fn(),
 }));
 vi.mock("@/hooks/use-timer-message", () => ({
   useTimerMessage: () => ({
@@ -53,6 +46,8 @@ vi.mock("@/hooks/use-timer-lifecycle", () => ({
 vi.mock("@/utils/toast-utils", () => ({ showErrorToast: mocks.toast }));
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
+const setDurationSetting = (timerDurationSeconds: number) =>
+  useSettingsStore.setState({ timerDurationSeconds, save: mocks.save });
 const fail = () => {
   throw new Error("Storage failed");
 };
@@ -60,8 +55,8 @@ const fail = () => {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ now: NOW });
-  mocks.duration = { isPending: false, data: 600 };
-  mocks.isSaving = false;
+  mocks.save.mockReturnValue(true);
+  setDurationSetting(600);
   mocks.findLatestTimer.mockImplementation(() => mocks.latestTimer);
   mocks.latestTimer = undefined;
   mocks.startSession.mockReturnValue({
@@ -81,17 +76,13 @@ const renderStarted = () => {
   return rendered;
 };
 
-it("設定時間の読み込みを待って、未完了のタイマーを一時停止状態で復元する", () => {
-  mocks.duration = { isPending: true, data: undefined };
+it("未完了のタイマーを一時停止状態で復元する", () => {
   mocks.latestTimer = {
     id: "timer",
     durationSeconds: 600,
     elapsedSeconds: 200,
   };
-  const { result, rerender } = renderHook(() => useTimerRuntime());
-  expect(result.current.snapshot.timerState.status).toBe("restoring");
-  mocks.duration = { isPending: false, data: 600 };
-  rerender();
+  const { result } = renderHook(() => useTimerRuntime());
   expect(result.current.snapshot.timerState).toEqual({
     status: "paused",
     durationSeconds: 600,
@@ -107,7 +98,7 @@ it("復元したタイマーの時間が設定と違えば設定を保存する"
     elapsedSeconds: 300,
   };
   renderHook(() => useTimerRuntime());
-  expect(mocks.save).toHaveBeenCalledWith(900);
+  expect(mocks.save).toHaveBeenCalledWith("timerDurationSeconds", 900);
 });
 it("開始すると記録を作り、終了予定時刻からカウントダウンして start メッセージを要求する", () => {
   const { result } = renderStarted();
@@ -202,7 +193,7 @@ it("ライフサイクルからの一時停止ではメッセージ失敗の通�
   );
 });
 it("残り 0 秒で一度だけ予定終了時刻で完了を保存し、finish メッセージを要求する", () => {
-  mocks.duration = { isPending: false, data: 1 };
+  setDurationSetting(1);
   const { result } = renderStarted();
   act(() => vi.advanceTimersByTime(3000));
   expect(mocks.finishSession).toHaveBeenCalledExactlyOnceWith({
@@ -220,7 +211,7 @@ it("残り 0 秒で一度だけ予定終了時刻で完了を保存し、finish 
   });
 });
 it("完了の保存に失敗したら完了扱いにせず、自動で再試行しない", () => {
-  mocks.duration = { isPending: false, data: 1 };
+  setDurationSetting(1);
   mocks.finishSession.mockImplementation(fail);
   const { result } = renderStarted();
   act(() => vi.advanceTimersByTime(3000));
@@ -273,12 +264,22 @@ it("リセットの保存に失敗したら表示とメッセージを維持す�
   });
   expect(mocks.clear).not.toHaveBeenCalled();
 });
+it("時間設定の保存に失敗したら表示を変えず成功も通知しない", () => {
+  mocks.save.mockReturnValue(false);
+  const { result } = renderHook(() => useTimerRuntime());
+  const onSuccess = vi.fn();
+  act(() => result.current.preference.saveTimerDuration(900, { onSuccess }));
+  expect(result.current.snapshot.timerState).toEqual({
+    status: "idle",
+    durationSeconds: 600,
+  });
+  expect(onSuccess).not.toHaveBeenCalled();
+});
 it("時間設定の保存に成功したら停止中の表示を更新して成功を通知する", () => {
   const { result } = renderHook(() => useTimerRuntime());
   const onSuccess = vi.fn();
   act(() => result.current.preference.saveTimerDuration(900, { onSuccess }));
-  expect(onSuccess).not.toHaveBeenCalled();
-  act(() => mocks.save.mock.calls[0]?.[1]?.onSuccess?.(900));
+  expect(mocks.save).toHaveBeenCalledWith("timerDurationSeconds", 900);
   expect(result.current.snapshot.timerState).toEqual({
     status: "idle",
     durationSeconds: 900,
@@ -291,7 +292,6 @@ it("実行中の時間設定変更は現在のタイマーを変更しない", (
   act(() =>
     result.current.preference.saveTimerDuration(900, { onSuccess: vi.fn() })
   );
-  act(() => mocks.save.mock.calls[0]?.[1]?.onSuccess?.(900));
   expect(result.current.snapshot.timerState).toMatchObject({
     status: "running",
     durationSeconds: 600,

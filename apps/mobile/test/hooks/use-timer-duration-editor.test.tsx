@@ -5,7 +5,6 @@ import { useTimerDurationEditor } from "@/hooks/use-timer-duration-editor";
 
 const preference = vi.hoisted(() => ({
   durationSeconds: 600,
-  isSaving: false,
   saveTimerDuration: vi.fn(),
 }));
 vi.mock("@/contexts/timer-context", () => ({
@@ -14,7 +13,6 @@ vi.mock("@/contexts/timer-context", () => ({
 beforeEach(() => {
   vi.resetAllMocks();
   preference.durationSeconds = 600;
-  preference.isSaving = false;
 });
 afterEach(cleanup);
 it("遅れて取得した設定値を表示し、編集済みの値は上書きしない", () => {
@@ -44,13 +42,6 @@ it("分と秒の編集を保存用の秒数へ変換し、成功時の処理を�
 it("0秒の保存は拒否する", () => {
   const { result } = renderHook(() => useTimerDurationEditor());
   act(() => result.current.setSelectedMinutes(0));
-  act(() => result.current.saveSelectedDuration(vi.fn()));
-  expect(result.current.isSaveDisabled).toBe(true);
-  expect(preference.saveTimerDuration).not.toHaveBeenCalled();
-});
-it("保存中は追加保存を拒否する", () => {
-  preference.isSaving = true;
-  const { result } = renderHook(() => useTimerDurationEditor());
   act(() => result.current.saveSelectedDuration(vi.fn()));
   expect(result.current.isSaveDisabled).toBe(true);
   expect(preference.saveTimerDuration).not.toHaveBeenCalled();

@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/api/client", () => ({
   apiClient: { useMutation: mocks.apiMutation },
 }));
-vi.mock("@/repositories/settings-repository", () => ({
-  settingsRepository: { read: mocks.read },
+vi.mock("@/stores/settings-store", () => ({
+  useSettingsStore: { getState: mocks.read },
 }));
 vi.mock("@/utils/toast-utils", () => ({ showErrorToast: mocks.toast }));
 let context: ReturnType<typeof createQueryWrapper>;
@@ -27,7 +27,7 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.apiMutation.mockReturnValue({ mutateAsync: mocks.generate });
-  mocks.read.mockResolvedValue({
+  mocks.read.mockReturnValue({
     behavior: "rival",
     objective: " 開発 ",
     purpose: " \n ",
@@ -83,7 +83,9 @@ it("API失敗をErrorとして返し、自動再送しない", async () => {
   expect(mocks.generate).toHaveBeenCalledTimes(1);
 });
 it("設定取得の失敗時に生成APIを呼ばない", async () => {
-  mocks.read.mockRejectedValue(new Error("Read failed"));
+  mocks.read.mockImplementation(() => {
+    throw new Error("Read failed");
+  });
   const { result } = renderHook(() => useTimerMessageMutation(), {
     wrapper: context.wrapper,
   });

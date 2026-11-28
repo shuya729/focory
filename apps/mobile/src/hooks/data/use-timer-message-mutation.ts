@@ -1,12 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { useSettingsStore } from "@/stores/settings-store";
 import type { RequestTimerMessageInput } from "@/types/timer";
 import { toApiError } from "@/utils/api-error-utils";
 import { toNullableSettingValue } from "@/utils/settings-utils";
-import { settingsQueryOptions } from "./use-settings-data";
 
 export function useTimerMessageMutation() {
-  const client = useQueryClient();
   const { mutateAsync } = apiClient.useMutation("post", "/v1/messages", {
     retry: false,
   });
@@ -14,7 +13,7 @@ export function useTimerMessageMutation() {
     retry: false,
     mutationFn: async (input: RequestTimerMessageInput) => {
       try {
-        const settings = await client.ensureQueryData(settingsQueryOptions);
+        const settings = useSettingsStore.getState();
         const response = await mutateAsync({
           body: {
             timerId: input.timerId,

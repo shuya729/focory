@@ -6,8 +6,7 @@ import {
 } from "@/utils/timer-utils";
 
 export function useTimerDurationEditor() {
-  const { durationSeconds, saveTimerDuration, isSaving } =
-    useTimerDurationPreference();
+  const { durationSeconds, saveTimerDuration } = useTimerDurationPreference();
   const savedDuration = splitTimerDurationSeconds(durationSeconds);
   const [draftMinutes, setSelectedMinutes] = useState<number | null>(null);
   const [draftSeconds, setSelectedSeconds] = useState<number | null>(null);
@@ -19,14 +18,14 @@ export function useTimerDurationEditor() {
   );
 
   const saveSelectedDuration = (onSuccess: () => void) => {
-    if (selectedDurationSeconds === 0 || isSaving) {
+    if (selectedDurationSeconds === 0) {
       return;
     }
     saveTimerDuration(selectedDurationSeconds, { onSuccess });
   };
 
   return {
-    isSaveDisabled: selectedDurationSeconds === 0 || isSaving,
+    isSaveDisabled: selectedDurationSeconds === 0,
     saveSelectedDuration,
     selectedMinutes,
     selectedSeconds,

@@ -8,7 +8,5 @@ export const LOCAL_MUTATION_OPTIONS = {
   retry: false,
 } as const;
 export const LOCAL_QUERY_KEYS = {
-  settings: ["local", "settings"],
-  timerPreference: ["local", "timer-preference"],
   timerMessage: ["local", "timer-message"],
 } as const;

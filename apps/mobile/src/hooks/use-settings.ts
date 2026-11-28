@@ -1,49 +1,38 @@
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
-import { DEFAULT_BEHAVIOR_VALUE } from "@/constants/settings-constants";
-import type { UserSettings } from "@/types/settings";
+import { type Settings, useSettingsStore } from "@/stores/settings-store";
+import type { BehaviorValue } from "@/types/settings";
 import { showErrorToast } from "@/utils/toast-utils";
-import { type SettingsChange, useSettingsData } from "./data/use-settings-data";
+
+type TextSettingField = "objective" | "purpose";
 
 export function useSettings() {
-  const { query, save } = useSettingsData();
-  const [draft, setDraft] = useState<Partial<UserSettings>>({});
-  const settings = {
-    behavior: DEFAULT_BEHAVIOR_VALUE,
-    objective: "",
-    purpose: "",
-    ...query.data,
-    ...draft,
+  const behavior = useSettingsStore((state) => state.behavior);
+  const savedObjective = useSettingsStore((state) => state.objective);
+  const savedPurpose = useSettingsStore((state) => state.purpose);
+  const save = useSettingsStore((state) => state.save);
+  const [draft, setDraft] = useState<Partial<Pick<Settings, TextSettingField>>>(
+    {}
+  );
+
+  const saveDraft = (field: TextSettingField) => {
+    const value = draft[field];
+    if (value !== undefined && save(field, value)) {
+      setDraft(({ [field]: _saved, ...rest }) => rest);
+    }
   };
-  const saveField = (change: SettingsChange) => {
-    save.mutate(change, {
-      onSuccess: () => setDraft(({ [change.field]: _saved, ...rest }) => rest),
-    });
-  };
+
   return {
-    handleChangeBehavior: (behavior: UserSettings["behavior"]) => {
-      setDraft((current) => ({ ...current, behavior }));
-      saveField({ field: "behavior", value: behavior });
-    },
-    handleChangeObjective: (objective: string) => {
-      setDraft((current) => ({ ...current, objective }));
-    },
-    handleChangePurpose: (purpose: string) => {
-      setDraft((current) => ({ ...current, purpose }));
-    },
-    handleEndEditingObjective: () => {
-      if (draft.objective !== undefined) {
-        saveField({ field: "objective", value: draft.objective });
-      }
-    },
-    handleEndEditingPurpose: () => {
-      if (draft.purpose !== undefined) {
-        saveField({ field: "purpose", value: draft.purpose });
-      }
-    },
-    objective: settings.objective,
-    purpose: settings.purpose,
-    selectedBehavior: settings.behavior,
+    handleChangeBehavior: (value: BehaviorValue) => save("behavior", value),
+    handleChangeObjective: (objective: string) =>
+      setDraft((current) => ({ ...current, objective })),
+    handleChangePurpose: (purpose: string) =>
+      setDraft((current) => ({ ...current, purpose })),
+    handleEndEditingObjective: () => saveDraft("objective"),
+    handleEndEditingPurpose: () => saveDraft("purpose"),
+    objective: draft.objective ?? savedObjective,
+    purpose: draft.purpose ?? savedPurpose,
+    selectedBehavior: behavior,
     onClickLink: async (url: string) => {
       try {
         await openBrowserAsync(url);

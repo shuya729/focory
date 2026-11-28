@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { TIMER_TICK_INTERVAL_MS } from "@/constants/timer-constants";
 import { timerRepository } from "@/repositories/timer-repository";
 import { timerReducer } from "@/services/timer-reducer";
+import { useSettingsStore } from "@/stores/settings-store";
 import type {
   StoredTimer,
   TimerAction,
   TimerMessageState,
   TimerState,
 } from "@/types/timer";
-import { calculateElapsedSeconds } from "@/utils/timer-utils";
+import {
+  calculateElapsedSeconds,
+  clampTimerDurationSeconds,
+} from "@/utils/timer-utils";
 import { showErrorToast } from "@/utils/toast-utils";
-import { useTimerPreferenceData } from "./data/use-timer-preference-data";
 import { useTimerLifecycle } from "./use-timer-lifecycle";
 import { useTimerMessage } from "./use-timer-message";
 
@@ -25,7 +28,6 @@ export interface TimerActions {
 }
 export interface TimerPreference {
   durationSeconds: number;
-  isSaving: boolean;
   saveTimerDuration: (
     durationSeconds: number,
     options: { onSuccess: () => void }
@@ -42,14 +44,16 @@ const readLatestTimer = (): StoredTimer | null => {
 };
 
 export function useTimerRuntime() {
-  const { query: durationQuery, save: saveDuration } = useTimerPreferenceData();
   const { clearTimerMessage, queueTimerMessageUpdate, timerMessageState } =
     useTimerMessage();
   const [timerState, dispatchToReducer] = useReducer(timerReducer, {
     status: "restoring",
   });
   const timerStateRef = useRef(timerState);
-  const preferredDurationSeconds = durationQuery.data ?? 0;
+  const preferredDurationSeconds = useSettingsStore(
+    (state) => state.timerDurationSeconds
+  );
+  const saveSetting = useSettingsStore((state) => state.save);
 
   const dispatch = useCallback((action: TimerAction) => {
     timerStateRef.current = timerReducer(timerStateRef.current, action);
@@ -57,7 +61,7 @@ export function useTimerRuntime() {
   }, []);
 
   useEffect(() => {
-    if (timerState.status !== "restoring" || durationQuery.isPending) {
+    if (timerState.status !== "restoring") {
       return;
     }
     const timer = readLatestTimer();
@@ -67,15 +71,9 @@ export function useTimerRuntime() {
       restored.status === "paused" &&
       restored.durationSeconds !== preferredDurationSeconds
     ) {
-      saveDuration.mutate(restored.durationSeconds);
+      saveSetting("timerDurationSeconds", restored.durationSeconds);
     }
-  }, [
-    dispatch,
-    durationQuery.isPending,
-    preferredDurationSeconds,
-    saveDuration.mutate,
-    timerState.status,
-  ]);
+  }, [dispatch, preferredDurationSeconds, saveSetting, timerState.status]);
 
   useEffect(() => {
     if (timerState.status !== "running") {
@@ -224,17 +222,17 @@ export function useTimerRuntime() {
 
   const saveTimerDuration = useCallback(
     (durationSeconds: number, options: { onSuccess: () => void }) => {
-      saveDuration.mutate(durationSeconds, {
-        onSuccess: (duration) => {
-          if (timerStateRef.current.status !== "running") {
-            clearTimerMessage();
-            dispatch({ type: "durationChanged", durationSeconds: duration });
-          }
-          options.onSuccess();
-        },
-      });
+      const duration = clampTimerDurationSeconds(durationSeconds);
+      if (duration === 0 || !saveSetting("timerDurationSeconds", duration)) {
+        return;
+      }
+      if (timerStateRef.current.status !== "running") {
+        clearTimerMessage();
+        dispatch({ type: "durationChanged", durationSeconds: duration });
+      }
+      options.onSuccess();
     },
-    [clearTimerMessage, dispatch, saveDuration.mutate]
+    [clearTimerMessage, dispatch, saveSetting]
   );
 
   const actions = useMemo(
@@ -245,9 +243,8 @@ export function useTimerRuntime() {
     () => ({
       durationSeconds: preferredDurationSeconds,
       saveTimerDuration,
-      isSaving: saveDuration.isPending,
     }),
-    [preferredDurationSeconds, saveTimerDuration, saveDuration.isPending]
+    [preferredDurationSeconds, saveTimerDuration]
   );
   const snapshot = useMemo(
     () => ({ timerMessageState, timerState }),
