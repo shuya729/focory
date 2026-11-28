@@ -15,9 +15,6 @@ export default function TabsLayout() {
     <SafeAreaView className="flex-1 bg-background">
       <TopTabs
         backBehavior="initialRoute"
-        // ボタンでの移動をアニメーションさせると、移動中のタッチでページが止まり、
-        // ナビゲーションの状態と表示がずれる。横スワイプのアニメーションには影響しない
-        screenOptions={{ animationEnabled: false }}
         tabBar={({ state }) => (
           <PageIndicatorDots
             currentPage={state.index}
