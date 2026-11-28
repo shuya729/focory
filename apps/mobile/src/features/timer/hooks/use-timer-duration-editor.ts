@@ -12,8 +12,8 @@ export function useTimerDurationEditor() {
   );
   const changeDuration = useTimerStore((state) => state.changeDuration);
   const savedDuration = splitTimerDurationSeconds(durationSeconds);
-  const [draftMinutes, setSelectedMinutes] = useState<number | null>(null);
-  const [draftSeconds, setSelectedSeconds] = useState<number | null>(null);
+  const [draftMinutes, setDraftMinutes] = useState<number | null>(null);
+  const [draftSeconds, setDraftSeconds] = useState<number | null>(null);
   const selectedMinutes = draftMinutes ?? savedDuration.minutes;
   const selectedSeconds = draftSeconds ?? savedDuration.seconds;
   const selectedDurationSeconds = toTimerDurationSeconds(
@@ -35,7 +35,7 @@ export function useTimerDurationEditor() {
     saveSelectedDuration,
     selectedMinutes,
     selectedSeconds,
-    setSelectedMinutes,
-    setSelectedSeconds,
+    setSelectedMinutes: setDraftMinutes,
+    setSelectedSeconds: setDraftSeconds,
   };
 }

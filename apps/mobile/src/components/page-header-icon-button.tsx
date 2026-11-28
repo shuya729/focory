@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 
 interface PageHeaderIconButtonProps extends ButtonProps {}
 
-function PageHeaderIconButton({
+export function PageHeaderIconButton({
   className,
   hitSlop = 8,
   size = "icon",
@@ -23,5 +23,3 @@ function PageHeaderIconButton({
     />
   );
 }
-
-export default PageHeaderIconButton;

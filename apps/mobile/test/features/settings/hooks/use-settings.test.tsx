@@ -84,7 +84,7 @@ it("リンクを開く失敗を通知する", async () => {
   mocks.open.mockRejectedValue(new Error("Open failed"));
   const { result } = renderHook(() => useSettings());
   act(() => {
-    result.current.onClickLink("https://example.test");
+    result.current.openLink("https://example.test");
   });
   await waitFor(() =>
     expect(mocks.toast).toHaveBeenCalledWith("リンクを開けませんでした")

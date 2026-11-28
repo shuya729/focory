@@ -11,7 +11,7 @@ import { formatTimerClock } from "@/features/timer/utils";
 import { THEME } from "@/theme";
 import { cn } from "@/utils/cn";
 
-function TimerCard() {
+export function TimerCard() {
   const router = useRouter();
   const timerState = useTimerStore((state) => state.timer);
   const pauseTimer = useTimerStore((state) => state.pause);
@@ -176,5 +176,3 @@ function TimerActionButton({
     />
   );
 }
-
-export default TimerCard;

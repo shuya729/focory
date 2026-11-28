@@ -11,7 +11,7 @@ import { useTimerMessageStore } from "@/features/timer/stores/timer-message-stor
 
 const focoryIcon = require("../../../../assets/images/focory.png");
 
-function TimerBotMessage() {
+export function TimerBotMessage() {
   const isGenerating = useTimerMessageStore((state) => state.isGenerating);
   const message = useTimerMessageStore((state) => state.message);
   const [frameIndex, setFrameIndex] = useState(0);
@@ -51,5 +51,3 @@ function TimerBotMessage() {
     </View>
   );
 }
-
-export default TimerBotMessage;

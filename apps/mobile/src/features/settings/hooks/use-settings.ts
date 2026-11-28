@@ -36,7 +36,7 @@ export function useSettings() {
     objective: draft.objective ?? savedObjective,
     purpose: draft.purpose ?? savedPurpose,
     selectedBehavior: behavior,
-    onClickLink: async (url: string) => {
+    openLink: async (url: string) => {
       try {
         await openBrowserAsync(url);
       } catch {
