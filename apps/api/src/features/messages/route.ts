@@ -23,7 +23,7 @@ const app = new Hono<{
   describeRoute({
     tags: ["Messages"],
     summary: "パーソナライズされたメッセージを生成して保存",
-    security: [{ bearerAuth: [] }],
+    security: [{ cookieAuth: [] }],
     responses: {
       200: {
         description: "生成されたメッセージ",

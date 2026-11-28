@@ -19,7 +19,7 @@ const app = new Hono<{
   describeRoute({
     tags: ["Push Tokens"],
     summary: "プッシュトークンを登録",
-    security: [{ bearerAuth: [] }],
+    security: [{ cookieAuth: [] }],
     responses: {
       200: {
         description: "登録済みまたは更新済みのプッシュトークン",
