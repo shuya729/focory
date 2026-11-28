@@ -1,5 +1,5 @@
 import { SaveFailedError, TextGenerationError } from "../../errors";
-import { buildPrompt } from "./prompots";
+import { buildPrompt } from "./prompts";
 import type {
   CreateMessageInput,
   MessagesServiceDependencies,
