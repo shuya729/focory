@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { DEFAULT_BEHAVIOR_VALUE } from "@/constants/settings-constants";
@@ -16,11 +15,6 @@ export function useSettings() {
     ...query.data,
     ...draft,
   };
-  const link = useMutation({
-    mutationFn: (url: string) => openBrowserAsync(url),
-    retry: false,
-    onError: () => showErrorToast("リンクを開けませんでした"),
-  });
   // 保存に成功したフィールドだけ入力中の値を消す。失敗したら入力をそのまま残す
   const saveField = (change: SettingsChange) => {
     save.mutate(change, {
@@ -51,6 +45,12 @@ export function useSettings() {
     objective: settings.objective,
     purpose: settings.purpose,
     selectedBehavior: settings.behavior,
-    onClickLink: (url: string) => link.mutate(url),
+    onClickLink: async (url: string) => {
+      try {
+        await openBrowserAsync(url);
+      } catch {
+        showErrorToast("リンクを開けませんでした");
+      }
+    },
   };
 }
