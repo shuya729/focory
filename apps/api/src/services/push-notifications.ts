@@ -1,9 +1,4 @@
 import { ConfigurationError } from "../errors";
-import type {
-  PushNotificationPayload,
-  UserPushNotificationService,
-} from "../routes/messages/types";
-import type { PushNotificationTokenRepository } from "../routes/push-tokens/types";
 
 const DEVICE_NOT_REGISTERED_ERROR = "DeviceNotRegistered";
 const EXPO_PUSH_HEADERS = {
@@ -47,18 +42,28 @@ interface ExpoPushReceiptsResponse {
   }>;
 }
 
+export interface PushNotificationPayload {
+  body: string;
+  title: string;
+}
+
+export interface PushTokenStore {
+  deleteByToken(token: string): Promise<unknown>;
+  findByUserId(userId: string): Promise<Array<{ token: string }>>;
+}
+
 export interface PushNotificationServiceOptions {
   receiptsUrl: string;
   sendUrl: string;
 }
 
-export class PushNotificationService implements UserPushNotificationService {
+export class PushNotificationService {
   private readonly receiptsUrl: string;
   private readonly sendUrl: string;
-  private readonly tokenRepository: PushNotificationTokenRepository;
+  private readonly tokenRepository: PushTokenStore;
 
   constructor(
-    tokenRepository: PushNotificationTokenRepository,
+    tokenRepository: PushTokenStore,
     options: PushNotificationServiceOptions
   ) {
     this.tokenRepository = tokenRepository;

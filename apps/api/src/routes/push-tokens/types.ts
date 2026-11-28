@@ -13,8 +13,3 @@ export interface PushTokensRepositoryInterface {
   findByUserId(userId: string): Promise<StoredPushToken[]>;
   deleteByToken(token: string): Promise<StoredPushToken | undefined>;
 }
-
-export interface PushNotificationTokenRepository {
-  deleteByToken(token: string): Promise<unknown>;
-  findByUserId(userId: string): Promise<Array<{ token: string }>>;
-}

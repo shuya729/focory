@@ -1,5 +1,4 @@
 import { ConfigurationError, TextGenerationError } from "../errors";
-import type { TextGenerationService } from "../routes/messages/types";
 
 interface LlmChoiceMessageContentPart {
   text?: string;
@@ -33,7 +32,7 @@ export interface LlmServiceOptions {
   projectId: string;
 }
 
-export class LlmService implements TextGenerationService {
+export class LlmService {
   private readonly apiKey: string;
   private readonly location: string;
   private readonly modelId: string;

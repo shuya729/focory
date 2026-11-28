@@ -1,3 +1,4 @@
+import type { PushNotificationPayload } from "../../services/push-notifications";
 import type { BEHAVIOR_VALUES, MESSAGE_TYPE_VALUES } from "./constants";
 
 export type MessageType = (typeof MESSAGE_TYPE_VALUES)[number];
@@ -32,11 +33,6 @@ export interface MessagesRepositoryInterface {
 
 export interface TextGenerationService {
   generateText(prompt: string): Promise<string>;
-}
-
-export interface PushNotificationPayload {
-  body: string;
-  title: string;
 }
 
 export interface UserPushNotificationService {
