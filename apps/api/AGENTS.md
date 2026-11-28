@@ -45,7 +45,7 @@
 
 - `describeRoute(...)` で OpenAPI 仕様を定義
 - `validateRequest("param" | "query" | "json", schema)` で入力検証
-- `requireAuth` を宣言的に合成
+- `requireAuth` / `optionalAuth` を宣言的に合成
 - ハンドラー内は「依存取得・組み立て -> `c.req.valid(...)` -> service 呼び出し -> 公開 DTO 整形 -> `c.json(...)`」
 - 内部の Date は公開 DTO で ISO 8601 文字列へ変換する
 
