@@ -4,7 +4,6 @@ import {
   calculateElapsedSeconds,
   calculateRemainingSeconds,
   clampTimerDurationSeconds,
-  formatCompactDuration,
   formatTimerClock,
   normalizePositiveTimerDurationSeconds,
   splitTimerDurationSeconds,
@@ -35,11 +34,8 @@ describe("タイマーの時間計算", () => {
     expect(calculateElapsedSeconds(600, 450)).toBe(150);
     expect(calculateElapsedSeconds(600, 700)).toBe(0);
   });
-  it("時計と集計用の表示を整形する", () => {
+  it("時計の表示を整形する", () => {
     expect(formatTimerClock(65)).toBe("01:05");
-    expect(formatCompactDuration(3600)).toBe("1h");
-    expect(formatCompactDuration(3660)).toBe("1h 1m");
-    expect(formatCompactDuration(120)).toBe("2m");
   });
   it.each([
     [10_000, 0, 10],

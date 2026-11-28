@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   buildArchiveMonths,
   classifyDayCategory,
+  formatCompactDuration,
 } from "@/features/archive/utils";
 
 const ORIGINAL_TZ = process.env.TZ;
@@ -73,12 +74,12 @@ describe("アーカイブ集計", () => {
       )[0]?.totalSeconds
     ).toBe(0);
   });
-  it("数値の日時も受け入れ、うるう年の2月を生成する", () => {
+  it("うるう年の2月を生成する", () => {
     const months = buildArchiveMonths(
       [
         {
-          startAt: new Date(2024, 1, 29).getTime(),
-          endAt: new Date(2024, 1, 29, 1).getTime(),
+          startAt: new Date(2024, 1, 29),
+          endAt: new Date(2024, 1, 29, 1),
         },
       ],
       1,
@@ -98,4 +99,9 @@ describe("アーカイブ集計", () => {
   ])("%s 秒を %s に分類する", (seconds, expected) => {
     expect(classifyDayCategory(Number(seconds)).key).toBe(expected);
   });
+});
+it("集計時間を時間と分で短く表示する", () => {
+  expect(formatCompactDuration(3600)).toBe("1h");
+  expect(formatCompactDuration(3660)).toBe("1h 1m");
+  expect(formatCompactDuration(120)).toBe("2m");
 });

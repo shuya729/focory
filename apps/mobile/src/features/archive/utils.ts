@@ -1,18 +1,15 @@
+import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from "@/constants/time";
 import {
   DAY_CATEGORIES,
-  type DayCategory,
   NONE_DAY_CATEGORY,
   VERY_HIGH_DAY_CATEGORY,
 } from "@/features/archive/constants";
-import type { ArchiveMonth, CalendarDay } from "@/features/archive/types";
-
-export interface ArchiveInterval {
-  endAt: Date | number;
-  startAt: Date | number;
-}
-
-const getArchiveDate = (value: Date | number) =>
-  value instanceof Date ? value : new Date(value);
+import type {
+  ArchiveMonth,
+  ArchiveRecord,
+  CalendarDay,
+  DayCategory,
+} from "@/features/archive/types";
 
 const getStartOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -52,12 +49,11 @@ export const classifyDayCategory = (totalSeconds: number): DayCategory => {
   );
 };
 
-const accumulateArchiveSecondsByDay = (archiveRecords: ArchiveInterval[]) => {
+const accumulateArchiveSecondsByDay = (archiveRecords: ArchiveRecord[]) => {
   const dailySeconds = new Map<string, number>();
 
   for (const archiveRecord of archiveRecords) {
-    const startAt = getArchiveDate(archiveRecord.startAt);
-    const endAt = getArchiveDate(archiveRecord.endAt);
+    const { startAt, endAt } = archiveRecord;
     const startAtTime = startAt.getTime();
     const endAtTime = endAt.getTime();
 
@@ -173,7 +169,7 @@ const calculateMonthTotalSeconds = (
 };
 
 export const buildArchiveMonths = (
-  archiveRecords: ArchiveInterval[],
+  archiveRecords: ArchiveRecord[],
   visibleMonthCount: number,
   today = new Date()
 ): ArchiveMonth[] => {
@@ -192,4 +188,21 @@ export const buildArchiveMonths = (
       weeks: buildMonthWeeks(monthStart, dailySeconds),
     };
   });
+};
+
+export const formatCompactDuration = (durationSeconds: number) => {
+  const hours = Math.floor(durationSeconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor(
+    (durationSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+  );
+
+  if (hours === 0) {
+    return `${minutes}m`;
+  }
+
+  if (minutes === 0) {
+    return `${hours}h`;
+  }
+
+  return `${hours}h ${minutes}m`;
 };

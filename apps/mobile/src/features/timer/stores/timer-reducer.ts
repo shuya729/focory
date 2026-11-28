@@ -1,4 +1,4 @@
-import { MILLISECONDS_PER_SECOND } from "@/features/timer/constants";
+import { MILLISECONDS_PER_SECOND } from "@/constants/time";
 import type { TimerAction, TimerState } from "@/features/timer/types";
 import {
   calculateRemainingSeconds,

@@ -6,15 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import {
-  DAY_CATEGORIES,
-  DAY_LABELS,
-  type DayCategory,
-} from "@/features/archive/constants";
+import { DAY_CATEGORIES, DAY_LABELS } from "@/features/archive/constants";
 import { useArchiveCalendar } from "@/features/archive/hooks/use-archive-calendar";
-import type { ArchiveMonth } from "@/features/archive/types";
-import { getDayCategoryColorClassName } from "@/features/archive/utils";
-import { formatCompactDuration } from "@/features/timer/utils";
+import type { ArchiveMonth, DayCategory } from "@/features/archive/types";
+import {
+  formatCompactDuration,
+  getDayCategoryColorClassName,
+} from "@/features/archive/utils";
 import { cn } from "@/utils/cn";
 
 function ArchiveScreen() {

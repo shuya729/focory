@@ -1,6 +1,5 @@
-export const MILLISECONDS_PER_SECOND = 1000;
-export const SECONDS_PER_MINUTE = 60;
-export const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
+import { SECONDS_PER_MINUTE } from "@/constants/time";
+
 export const MAX_TIMER_DURATION_SECONDS = 90 * SECONDS_PER_MINUTE;
 export const TIMER_TICK_INTERVAL_MS = 250;
 export const TIMER_KEEP_AWAKE_TAG = "focory:timer-running";

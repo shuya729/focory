@@ -1,9 +1,5 @@
-import {
-  MAX_TIMER_DURATION_SECONDS,
-  MILLISECONDS_PER_SECOND,
-  SECONDS_PER_HOUR,
-  SECONDS_PER_MINUTE,
-} from "@/features/timer/constants";
+import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from "@/constants/time";
+import { MAX_TIMER_DURATION_SECONDS } from "@/features/timer/constants";
 
 const normalizeNonNegativeSeconds = (durationSeconds: number) => {
   if (!Number.isFinite(durationSeconds)) {
@@ -60,25 +56,6 @@ export const formatTimerClock = (durationSeconds: number) => {
     minutes.toString().padStart(2, "0"),
     seconds.toString().padStart(2, "0"),
   ].join(":");
-};
-
-export const formatCompactDuration = (durationSeconds: number) => {
-  const normalizedDurationSeconds =
-    normalizeNonNegativeSeconds(durationSeconds);
-  const hours = Math.floor(normalizedDurationSeconds / SECONDS_PER_HOUR);
-  const minutes = Math.floor(
-    (normalizedDurationSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
-  );
-
-  if (hours === 0) {
-    return `${minutes}m`;
-  }
-
-  if (minutes === 0) {
-    return `${hours}h`;
-  }
-
-  return `${hours}h ${minutes}m`;
 };
 
 export const calculateRemainingSeconds = (endsAt: number, now: number) =>

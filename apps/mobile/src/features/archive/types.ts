@@ -1,4 +1,9 @@
-import type { DayCategory } from "@/features/archive/constants";
+export interface DayCategory {
+  key: string;
+  color: string;
+  label: string;
+  maxSeconds: number | null;
+}
 
 export interface CalendarDay {
   dayOfMonth: number | null;
