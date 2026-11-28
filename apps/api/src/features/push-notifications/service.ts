@@ -14,10 +14,6 @@ export class PushNotificationsService {
     this.dependencies = dependencies;
   }
 
-  /**
-   * ユーザーの全端末へ通知を送り、Expo が未登録と返した token を削除する。
-   * 送信失敗は呼び出し元のユースケースを止めないよう記録のみ行う。
-   */
   async sendToUser(
     userId: string,
     notification: PushNotification

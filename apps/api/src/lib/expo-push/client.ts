@@ -38,10 +38,6 @@ export class ExpoPushClient {
     this.sendUrl = options.sendUrl;
   }
 
-  /**
-   * Expo Push API へメッセージをまとめて送信し、送信順と同じ並びのチケットを返す。
-   * @throws ExpoPushError HTTP エラー、またはチケット数がメッセージ数と一致しない場合
-   */
   async send(messages: readonly ExpoPushMessage[]): Promise<ExpoPushTicket[]> {
     const response = await fetch(this.sendUrl, {
       method: "POST",

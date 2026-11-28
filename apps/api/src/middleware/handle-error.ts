@@ -17,7 +17,6 @@ export const handleError: ErrorHandler = (error, c) => {
     return c.json({ error: error.message }, error.status);
   }
 
-  // 5xx は内部の事情を含みうるため、詳細はログにだけ残し固定の文言を返す
   console.error(error.cause ?? error);
   if (error instanceof TextGenerationError) {
     return c.json({ error: TEXT_GENERATION_FAILED_MESSAGE }, 502);
