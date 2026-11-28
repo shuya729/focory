@@ -4,10 +4,7 @@ import { AppState } from "react-native";
 import { TIMER_KEEP_AWAKE_TAG } from "@/constants/timer-constants";
 import { showErrorToast } from "@/utils/toast-utils";
 
-export function useTimerLifecycle(
-  isRunning: boolean,
-  pauseTimer: (feedbackEnabled: boolean) => void
-) {
+export function useTimerLifecycle(isRunning: boolean, pauseTimer: () => void) {
   const hasRequestedBackgroundPause = useRef(false);
   useEffect(() => {
     let previousState = AppState.currentState;
@@ -20,7 +17,7 @@ export function useTimerLifecycle(
       }
       if (shouldPause) {
         hasRequestedBackgroundPause.current = isRunning;
-        pauseTimer(false);
+        pauseTimer();
       }
     });
     return () => subscription.remove();
@@ -32,7 +29,7 @@ export function useTimerLifecycle(
     if (AppState.currentState === "background") {
       if (!hasRequestedBackgroundPause.current) {
         hasRequestedBackgroundPause.current = true;
-        pauseTimer(false);
+        pauseTimer();
       }
       return;
     }

@@ -11,7 +11,6 @@ import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toaster } from "@/components/elements/toaster";
-import { TimerProvider } from "@/contexts/timer-context";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { createQueryClient } from "@/lib/query/client";
 import { NAV_THEME, THEME } from "@/theme";
@@ -61,20 +60,18 @@ export default function RootLayout() {
       <ThemeProvider value={NAV_THEME}>
         <SafeAreaProvider>
           <GestureHandlerRootView>
-            <TimerProvider>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen
-                  name="timer-picker-modal"
-                  options={{
-                    contentStyle: { backgroundColor: THEME.light.background },
-                    presentation: "formSheet",
-                    sheetAllowedDetents: "fitToContents",
-                    sheetCornerRadius: 24,
-                  }}
-                />
-              </Stack>
-            </TimerProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="timer-picker-modal"
+                options={{
+                  contentStyle: { backgroundColor: THEME.light.background },
+                  presentation: "formSheet",
+                  sheetAllowedDetents: "fitToContents",
+                  sheetCornerRadius: 24,
+                }}
+              />
+            </Stack>
             <PortalHost />
             <Toaster />
           </GestureHandlerRootView>

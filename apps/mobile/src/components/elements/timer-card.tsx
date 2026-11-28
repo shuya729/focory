@@ -6,14 +6,17 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useTimer } from "@/contexts/timer-context";
+import { useTimerStore } from "@/stores/timer-store";
 import { THEME } from "@/theme";
 import { cn } from "@/utils/cn";
 import { formatTimerClock } from "@/utils/timer-utils";
 
 function TimerCard() {
   const router = useRouter();
-  const { pauseTimer, resetTimer, startOrResumeTimer, timerState } = useTimer();
+  const timerState = useTimerStore((state) => state.timer);
+  const pauseTimer = useTimerStore((state) => state.pause);
+  const resetTimer = useTimerStore((state) => state.reset);
+  const startOrResumeTimer = useTimerStore((state) => state.start);
   const isTimerActionDisabled = timerState.status === "restoring";
   const isRunning = timerState.status === "running";
   const isFinished = timerState.status === "finished";
@@ -91,7 +94,7 @@ function TimerCard() {
       <TimerActionButton
         accessibilityLabel="タイマーを一時停止"
         disabled={isTimerActionDisabled}
-        onPress={pauseTimer}
+        onPress={() => pauseTimer()}
         variant="primary"
       >
         <Icon as={Pause} className="size-[26px] text-primary-foreground" />

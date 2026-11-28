@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { useTimerDurationPreference } from "@/contexts/timer-context";
+import { useSettingsStore } from "@/stores/settings-store";
+import { useTimerStore } from "@/stores/timer-store";
 import {
   splitTimerDurationSeconds,
   toTimerDurationSeconds,
 } from "@/utils/timer-utils";
 
 export function useTimerDurationEditor() {
-  const { durationSeconds, saveTimerDuration } = useTimerDurationPreference();
+  const durationSeconds = useSettingsStore(
+    (state) => state.timerDurationSeconds
+  );
+  const changeDuration = useTimerStore((state) => state.changeDuration);
   const savedDuration = splitTimerDurationSeconds(durationSeconds);
   const [draftMinutes, setSelectedMinutes] = useState<number | null>(null);
   const [draftSeconds, setSelectedSeconds] = useState<number | null>(null);
@@ -21,7 +25,9 @@ export function useTimerDurationEditor() {
     if (selectedDurationSeconds === 0) {
       return;
     }
-    saveTimerDuration(selectedDurationSeconds, { onSuccess });
+    if (changeDuration(selectedDurationSeconds)) {
+      onSuccess();
+    }
   };
 
   return {

@@ -2,47 +2,47 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useTimerDurationEditor } from "@/hooks/use-timer-duration-editor";
+import { useSettingsStore } from "@/stores/settings-store";
+import { useTimerStore } from "@/stores/timer-store";
 
-const preference = vi.hoisted(() => ({
-  durationSeconds: 600,
-  saveTimerDuration: vi.fn(),
-}));
-vi.mock("@/contexts/timer-context", () => ({
-  useTimerDurationPreference: () => preference,
-}));
+const changeDuration = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/kv/client", () => ({ getKVItem: () => null }));
+vi.mock("@/repositories/timer-repository", () => ({ timerRepository: {} }));
+vi.mock("@/stores/timer-message-store", () => ({}));
+vi.mock("@/utils/toast-utils", () => ({}));
+
 beforeEach(() => {
   vi.resetAllMocks();
-  preference.durationSeconds = 600;
+  useSettingsStore.setState({ timerDurationSeconds: 600 });
+  useTimerStore.setState({ changeDuration });
 });
 afterEach(cleanup);
-it("遅れて取得した設定値を表示し、編集済みの値は上書きしない", () => {
-  preference.durationSeconds = 0;
-  const { result, rerender } = renderHook(() => useTimerDurationEditor());
-  preference.durationSeconds = 600;
-  rerender();
+it("保存済みの設定値を表示し、編集済みの値は上書きしない", () => {
+  const { result } = renderHook(() => useTimerDurationEditor());
   expect(result.current.selectedMinutes).toBe(10);
   act(() => result.current.setSelectedMinutes(15));
-  preference.durationSeconds = 1200;
-  rerender();
+  act(() => useSettingsStore.setState({ timerDurationSeconds: 1200 }));
   expect(result.current.selectedMinutes).toBe(15);
 });
-it("分と秒の編集を保存用の秒数へ変換し、成功時の処理を渡す", () => {
+it("分と秒の編集を秒数で保存し、成功したときだけ閉じる", () => {
   const { result } = renderHook(() => useTimerDurationEditor());
   const close = vi.fn();
   act(() => {
     result.current.setSelectedMinutes(2);
     result.current.setSelectedSeconds(5);
   });
+  changeDuration.mockReturnValueOnce(false);
   act(() => result.current.saveSelectedDuration(close));
-  expect(preference.saveTimerDuration).toHaveBeenCalledWith(125, {
-    onSuccess: close,
-  });
+  expect(changeDuration).toHaveBeenCalledWith(125);
   expect(close).not.toHaveBeenCalled();
+  changeDuration.mockReturnValueOnce(true);
+  act(() => result.current.saveSelectedDuration(close));
+  expect(close).toHaveBeenCalledTimes(1);
 });
 it("0秒の保存は拒否する", () => {
   const { result } = renderHook(() => useTimerDurationEditor());
   act(() => result.current.setSelectedMinutes(0));
   act(() => result.current.saveSelectedDuration(vi.fn()));
   expect(result.current.isSaveDisabled).toBe(true);
-  expect(preference.saveTimerDuration).not.toHaveBeenCalled();
+  expect(changeDuration).not.toHaveBeenCalled();
 });

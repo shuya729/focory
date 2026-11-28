@@ -65,7 +65,7 @@ it("バックグラウンドへの移行で通知抑制付きの停止を一度�
       listener("background");
     }
   });
-  expect(pause).toHaveBeenCalledExactlyOnceWith(false);
+  expect(pause).toHaveBeenCalledExactlyOnceWith();
 });
 it("開始保存中に背景へ移動しても実行開始後に停止を要求する", () => {
   const pause = vi.fn();
@@ -81,7 +81,7 @@ it("開始保存中に背景へ移動しても実行開始後に停止を要求�
   });
   pause.mockClear();
   rerender({ running: true });
-  expect(pause).toHaveBeenCalledExactlyOnceWith(false);
+  expect(pause).toHaveBeenCalledExactlyOnceWith();
   expect(mocks.activate).not.toHaveBeenCalled();
 });
 it.each([
