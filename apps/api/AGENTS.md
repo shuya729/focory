@@ -6,9 +6,9 @@
 
 ### ディレクトリ・ファイル契約
 
-`src/routes/<domain>` は次の責務分離を必須とする。
+`src/features/<domain>` は次の責務分離を必須とする。
 
-- `route.ts`: ルーティング定義、ミドルウェア合成、HTTP 入出力
+- `route.ts`: ルーティング定義、ミドルウェア合成、HTTP 入出力（HTTP を公開しないドメインでは不要。例: `push-notifications`）
 - `service.ts`: ユースケース実装、アプリケーションルール
 - `types.ts`: ユースケースの入力・結果・依存の契約
 - `repository.ts`: Drizzle による永続化アクセス
@@ -17,9 +17,22 @@
 必要に応じて `utils.ts` / `constants.ts` を同ディレクトリへ追加
 複数ドメインで再利用が確定した時だけ `src/types` / `src/utils` / `src/constants` へ昇格
 
+外部サービス・インフラのクライアントは `src/lib/<name>/client.ts` に置く（DB / Redis / Auth / LLM / Expo Push など）。
+
+### 命名
+
+- repository: インターフェースは `types.ts` の `XxxRepository`、Drizzle 実装は `repository.ts` の `DrizzleXxxRepository`。`Interface` サフィックスや `I` プレフィックスは付けない
+- 外部クライアント: `XxxClient`（例: `LlmClient`, `ExpoPushClient`）。`Service` は `features/` のアプリケーション層だけに使う
+- クライアントのファクトリ: `createXxx`（例: `createDb`）。毎回新しく生成するため `get` は使わない
+- Context 変数: `db` / `redis` / `auth` のように略さない
+
 ### 呼び出し順と依存方向
 
-実行時は `route -> service -> repository`。コード上では service と具体的な repository / 外部クライアントがユースケース側の契約に依存する。
+実行時は `route -> service -> repository`。
+
+- import の向きは `features -> lib` の一方向。`lib/` から `features/` を import しない
+- service が使う依存の契約（ポート）は、使う側の `types.ts` に定義する。`lib/` のクライアントや repository は構造的に契約を満たせばよく、契約を import して `implements` する必要はない
+- `lib/` のクライアントは自身の入出力型を自身のファイルで定義・export する
 
 - `route.ts` で具体的な依存を組み立てて service へ渡す。repository の操作は直接呼ばない
 - `repository.ts` に認証・認可・HTTP レスポンス整形を入れない
@@ -32,7 +45,7 @@
 
 - `describeRoute(...)` で OpenAPI 仕様を定義
 - `validateRequest("param" | "query" | "json", schema)` で入力検証
-- `requireAuth` / `optionalAuth` を宣言的に合成
+- `requireAuth` を宣言的に合成
 - ハンドラー内は「依存取得・組み立て -> `c.req.valid(...)` -> service 呼び出し -> 公開 DTO 整形 -> `c.json(...)`」
 - 内部の Date は公開 DTO で ISO 8601 文字列へ変換する
 
@@ -64,10 +77,12 @@
 
 新規ドメイン追加時は、最低でも以下を追加
 
-- `test/routes/<domain>/route.test.ts`
-- `test/routes/<domain>/service.test.ts`
-- `test/routes/<domain>/repository.test.ts`
-- `test/routes/<domain>/schemas.test.ts`
+- `test/features/<domain>/route.test.ts`
+- `test/features/<domain>/service.test.ts`
+- `test/features/<domain>/repository.test.ts`
+- `test/features/<domain>/schemas.test.ts`
+
+`lib/` のクライアントを追加・変更した時は `test/lib/<name>/client.test.ts` を追加する
 
 ミドルウェア追加・変更時は `test/middleware/*.test.ts` を必ず追加し、`test/helpers` の既存テストヘルパーを優先利用
 
@@ -98,7 +113,7 @@ GET /api/markets?status=active&sort=volume&limit=20&offset=0
 
 ```typescript
 // データアクセスロジックの抽象化
-interface MarketRepositoryInterface {
+interface MarketRepository {
   findAll(filters?: MarketFilters): Promise<Market[]>
   findById(id: string): Promise<Market | null>
   create(data: CreateMarketDto): Promise<Market>
@@ -106,7 +121,7 @@ interface MarketRepositoryInterface {
   delete(id: string): Promise<void>
 }
 
-class MarketRepository implements MarketRepositoryInterface {
+class DrizzleMarketRepository implements MarketRepository {
   db: PostgresJsDatabase;
   constructor(db: PostgresJsDatabase) {
     this.db = db;
@@ -134,8 +149,8 @@ class MarketRepository implements MarketRepositoryInterface {
 ```typescript
 // ビジネスロジックをデータアクセスから分離
 class MarketService {
-  private readonly marketRepo: MarketRepositoryInterface;
-  constructor(marketRepo: MarketRepositoryInterface) {
+  private readonly marketRepo: MarketRepository;
+  constructor(marketRepo: MarketRepository) {
     this.marketRepo = marketRepo;
   }
 
@@ -167,10 +182,10 @@ class MarketService {
 
 ```typescript
 interface ClientsVariables {
-  dc: PostgresJsDatabase;
-  sc: S3;
-  rc: Redis;
-  ac: ClerkClient;
+  db: PostgresJsDatabase;
+  s3: S3;
+  redis: Redis;
+  auth: ClerkClient;
 }
 
 const withClients = createMiddleware<{
@@ -178,10 +193,10 @@ const withClients = createMiddleware<{
   Variables: ClientsVariables;
 }>(async (c, next) => {
   // ✅ 各リクエストで必要なクライアントを初期化してContextへ集約
-  c.set("dc", getDb(c.env));
-  c.set("sc", getS3(c.env));
-  c.set("rc", getRedis(c.env));
-  c.set("ac", getAuth(c.env));
+  c.set("db", createDb(c.env));
+  c.set("s3", createS3(c.env));
+  c.set("redis", createRedis(c.env));
+  c.set("auth", createAuth(c.env));
   await next();
 });
 
@@ -200,7 +215,7 @@ interface RequireAuthVariables extends ClientsVariables {
 const requireAuth = createMiddleware<{
   Variables: RequireAuthVariables;
 }>(async (c, next) => {
-  const state = await c.get("ac").authenticateRequest(c.req.raw);
+  const state = await c.get("auth").authenticateRequest(c.req.raw);
 
   // ✅ 失敗時は早期returnではなくHTTPExceptionで統一
   if (!state.isAuthenticated) {
@@ -306,13 +321,13 @@ async function createMarketWithPosition(
 
 ```typescript
 class CachedMarketRepository implements MarketRepository {
-  baseRepo: MarketRepository;
+  baseRepo: DrizzleMarketRepository;
   redis: Redis;
   constructor(
     db: PostgresJsDatabase,
     redis: Redis
   ) {
-    this.baseRepo = new MarketRepository(db);
+    this.baseRepo = new DrizzleMarketRepository(db);
     this.redis = redis;
   }
 
@@ -511,18 +526,18 @@ import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 
 export function createApp(deps: {
-  dc: PostgresJsDatabase
-  sc: S3
-  rc: Redis
-  ac: ClerkClient
+  db: PostgresJsDatabase
+  s3: S3
+  redis: Redis
+  auth: ClerkClient
 }) {
   const app = new Hono<{ Variables: ClientsVariables }>()
 
   const withTestClients = createMiddleware(async (c, next) => {
-    c.set("dc", deps.dc)
-    c.set("sc", deps.sc)
-    c.set("rc", deps.rc)
-    c.set("ac", deps.ac)
+    c.set("db", deps.db)
+    c.set("s3", deps.s3)
+    c.set("redis", deps.redis)
+    c.set("auth", deps.auth)
     await next()
   })
 
@@ -540,10 +555,10 @@ import { createApp } from "../src/app-factory"
 describe("GET /api/markets/:id", () => {
   it("returns 404 when not found", async () => {
     const app = createApp({
-      dc: fakeDb({ findById: async () => null }),
-      sc: fakeS3(),
-      rc: fakeRedis(),
-      ac: fakeAuth(),
+      db: fakeDb({ findById: async () => null }),
+      s3: fakeS3(),
+      redis: fakeRedis(),
+      auth: fakeAuth(),
     })
 
     const res = await app.request("/api/markets/does-not-exist")
@@ -557,9 +572,9 @@ describe("GET /api/markets/:id", () => {
 ```typescript
 import { vi } from "vitest"
 
-vi.mock("../src/lib/redis", () => {
+vi.mock("../src/lib/redis/client", () => {
   return {
-    getRedis: () => ({
+    createRedis: () => ({
       get: vi.fn(async () => null),
       set: vi.fn(async () => "OK"),
       del: vi.fn(async () => 1),
