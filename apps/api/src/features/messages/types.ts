@@ -31,7 +31,7 @@ export interface MessagesRepository {
   create(value: CreateMessageValue): Promise<StoredMessage | undefined>;
 }
 
-export interface TextGenerationService {
+export interface TextGenerator {
   generateText(prompt: string): Promise<string>;
 }
 
@@ -44,6 +44,6 @@ export interface UserPushNotificationService {
 
 export interface MessagesServiceDependencies {
   repository: MessagesRepository;
-  llmService: TextGenerationService;
+  textGenerator: TextGenerator;
   pushNotificationService: UserPushNotificationService;
 }

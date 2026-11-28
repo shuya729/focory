@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
 import { PushNotificationService } from "../../lib/expo-push/client";
-import { LlmService } from "../../lib/llm/client";
+import { LlmClient } from "../../lib/llm/client";
 import { createRateLimit } from "../../middleware/rate-limit";
 import requireAuth, {
   type RequireAuthVariables,
@@ -81,7 +81,7 @@ const app = new Hono<{
     const json = c.req.valid("json");
     const service = new MessagesService({
       repository: new DrizzleMessagesRepository(db),
-      llmService: new LlmService({
+      textGenerator: new LlmClient({
         apiKey: c.env.GCP_API_KEY,
         location: c.env.GCP_LOCATION,
         projectId: c.env.GCP_PROJECT_ID,

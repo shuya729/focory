@@ -32,7 +32,7 @@ describe("MessagesService", () => {
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     });
     const service = new MessagesService({
-      llmService: { generateText },
+      textGenerator: { generateText },
       pushNotificationService: { sendToUser },
       repository: { create },
     });
@@ -87,7 +87,7 @@ describe("MessagesService", () => {
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     });
     const service = new MessagesService({
-      llmService: { generateText },
+      textGenerator: { generateText },
       pushNotificationService: { sendToUser },
       repository: { create },
     });
@@ -118,7 +118,7 @@ describe("MessagesService", () => {
     const sendToUser = vi.fn();
     const service = new MessagesService({
       repository: { create },
-      llmService: {
+      textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
       pushNotificationService: { sendToUser },
@@ -138,7 +138,7 @@ describe("MessagesService", () => {
     const sendToUser = vi.fn();
     const service = new MessagesService({
       repository: { create },
-      llmService: { generateText: vi.fn().mockResolvedValue("「 」") },
+      textGenerator: { generateText: vi.fn().mockResolvedValue("「 」") },
       pushNotificationService: { sendToUser },
     });
     await expect(
@@ -158,7 +158,7 @@ describe("MessagesService", () => {
     const sendToUser = vi.fn();
     const service = new MessagesService({
       repository: { create: vi.fn().mockResolvedValue(undefined) },
-      llmService: {
+      textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
       pushNotificationService: { sendToUser },
@@ -179,7 +179,7 @@ describe("MessagesService", () => {
     const create = vi.fn().mockResolvedValue({ content: "生成したメッセージ" });
     const service = new MessagesService({
       repository: { create },
-      llmService: {
+      textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
       pushNotificationService: { sendToUser: vi.fn() },
@@ -205,7 +205,7 @@ describe("MessagesService", () => {
     const create = vi.fn().mockResolvedValue({ content: "生成したメッセージ" });
     const service = new MessagesService({
       repository: { create },
-      llmService: {
+      textGenerator: {
         generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
       },
       pushNotificationService: { sendToUser: vi.fn().mockRejectedValue(cause) },

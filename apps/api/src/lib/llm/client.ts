@@ -25,20 +25,20 @@ interface LlmResponse {
   output_text?: string;
 }
 
-export interface LlmServiceOptions {
+export interface LlmClientOptions {
   apiKey: string;
   location: string;
   modelId: string;
   projectId: string;
 }
 
-export class LlmService {
+export class LlmClient {
   private readonly apiKey: string;
   private readonly location: string;
   private readonly modelId: string;
   private readonly projectId: string;
 
-  constructor(options: LlmServiceOptions) {
+  constructor(options: LlmClientOptions) {
     this.apiKey = options.apiKey;
     this.location = options.location;
     this.modelId = options.modelId;
@@ -89,7 +89,7 @@ export class LlmService {
       });
     }
 
-    const text = LlmService.extractGeneratedText(data);
+    const text = LlmClient.extractGeneratedText(data);
 
     if (!text) {
       throw new TextGenerationError("Failed to generate text", {
@@ -112,7 +112,7 @@ export class LlmService {
     const choice = data.choices?.[0];
 
     if (typeof choice?.message?.content === "string") {
-      return LlmService.cleanGeneratedText(choice.message.content);
+      return LlmClient.cleanGeneratedText(choice.message.content);
     }
 
     if (Array.isArray(choice?.message?.content)) {
@@ -121,15 +121,15 @@ export class LlmService {
         .filter((part): part is string => Boolean(part))
         .join("");
 
-      return LlmService.cleanGeneratedText(text);
+      return LlmClient.cleanGeneratedText(text);
     }
 
     if (typeof choice?.text === "string") {
-      return LlmService.cleanGeneratedText(choice.text);
+      return LlmClient.cleanGeneratedText(choice.text);
     }
 
     if (typeof data.output_text === "string") {
-      return LlmService.cleanGeneratedText(data.output_text);
+      return LlmClient.cleanGeneratedText(data.output_text);
     }
 
     const candidateText = data.candidates?.[0]?.content?.parts
@@ -138,7 +138,7 @@ export class LlmService {
       .join("");
 
     if (candidateText) {
-      return LlmService.cleanGeneratedText(candidateText);
+      return LlmClient.cleanGeneratedText(candidateText);
     }
 
     return null;

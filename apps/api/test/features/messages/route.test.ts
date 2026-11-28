@@ -5,7 +5,7 @@ import { DrizzleMessagesRepository } from "../../../src/features/messages/reposi
 import messagesRoute from "../../../src/features/messages/route";
 import { postMessageResponseSchema } from "../../../src/features/messages/schemas";
 import { MessagesService } from "../../../src/features/messages/service";
-import { LlmService } from "../../../src/lib/llm/client";
+import { LlmClient } from "../../../src/lib/llm/client";
 import { handleError } from "../../../src/middleware/handle-error";
 
 const evalScript = vi.fn();
@@ -155,7 +155,7 @@ describe("POST /v1/messages", () => {
   });
   it("未認証なら共通ハンドラーが 401 を返す", async () => {
     session = null;
-    const generateText = vi.spyOn(LlmService.prototype, "generateText");
+    const generateText = vi.spyOn(LlmClient.prototype, "generateText");
     const response = await app.request("/v1/messages", { method: "POST" }, env);
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
@@ -178,7 +178,7 @@ describe("POST /v1/messages", () => {
     ],
   ])("生成エラーを共通ハンドラーが HTTP %i へ変換する", async (error, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(LlmService.prototype, "generateText").mockRejectedValue(error);
+    vi.spyOn(LlmClient.prototype, "generateText").mockRejectedValue(error);
     const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");
     const response = await app.request(
       "/v1/messages",
@@ -206,7 +206,7 @@ describe("POST /v1/messages", () => {
     [new Error("private database details"), 500, "Internal server error"],
   ])("保存失敗を共通ハンドラーが 500 へ変換する", async (result, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(LlmService.prototype, "generateText").mockResolvedValue(
+    vi.spyOn(LlmClient.prototype, "generateText").mockResolvedValue(
       "生成したメッセージ"
     );
     const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");

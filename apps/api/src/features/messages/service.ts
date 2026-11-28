@@ -23,7 +23,7 @@ export class MessagesService {
   ): Promise<StoredMessage> {
     const objective = MessagesService.normalizeOptionalText(input.objective);
     const purpose = MessagesService.normalizeOptionalText(input.purpose);
-    const generatedText = await this.dependencies.llmService.generateText(
+    const generatedText = await this.dependencies.textGenerator.generateText(
       buildPrompt({
         type: input.type,
         behavior: input.behavior,

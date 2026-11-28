@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TextGenerationError } from "../../../src/errors";
-import { LlmService } from "../../../src/lib/llm/client";
+import { LlmClient } from "../../../src/lib/llm/client";
 
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {
@@ -21,7 +21,7 @@ const stubFetch = (...responses: Response[]) => {
   return fetchMock;
 };
 
-describe("LlmService", () => {
+describe("LlmClient", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -43,7 +43,7 @@ describe("LlmService", () => {
         ],
       })
     );
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-2.5-flash-lite",
@@ -89,7 +89,7 @@ describe("LlmService", () => {
         ],
       })
     );
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
@@ -103,7 +103,7 @@ describe("LlmService", () => {
 
   it("設定不足なら fetch せずに失敗する", async () => {
     const fetchMock = stubFetch();
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "",
       location: "global",
       modelId: "gemini-2.5-flash-lite",
@@ -127,7 +127,7 @@ describe("LlmService", () => {
         503
       )
     );
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-2.5-flash-lite",
@@ -150,7 +150,7 @@ describe("LlmService", () => {
     { name: "候補を含まない応答", body: {} },
   ])("$name なら生成失敗を返す", async ({ body }) => {
     stubFetch(createJsonResponse(body));
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
@@ -165,7 +165,7 @@ describe("LlmService", () => {
     const cause = new Error("Network unavailable");
     const fetchMock = stubFetch();
     fetchMock.mockRejectedValue(cause);
-    const service = new LlmService({
+    const service = new LlmClient({
       apiKey: "test-key",
       location: "global",
       modelId: "gemini-test",
