@@ -15,7 +15,7 @@ const withClients = createMiddleware<{
 }>(async (c, next) => {
   const db = createDb(c.env);
   const redis = createRedis(c.env);
-  const auth = createAuth(db, redis);
+  const auth = createAuth(c.env, db, redis);
   c.set("auth", auth);
   c.set("db", db);
   c.set("redis", redis);
