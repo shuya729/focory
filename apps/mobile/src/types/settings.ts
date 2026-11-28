@@ -1,10 +1,8 @@
+import type { paths } from "@/lib/api/paths";
+
+/** 選択肢は API（POST /v1/messages）の契約に合わせる */
 export type BehaviorValue =
-  | "supporter"
-  | "rival"
-  | "cool"
-  | "coach"
-  | "swordsman"
-  | "trickster";
+  paths["/v1/messages"]["post"]["requestBody"]["content"]["application/json"]["behavior"];
 
 export interface UserSettings {
   behavior: BehaviorValue;

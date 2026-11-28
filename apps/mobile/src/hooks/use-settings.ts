@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
-import { DEFAULT_BEHAVIOR_OPTION } from "@/constants/settings-constants";
+import { DEFAULT_BEHAVIOR_VALUE } from "@/constants/settings-constants";
 import type { UserSettings } from "@/types/settings";
 import { showErrorToast } from "@/utils/toast-utils";
 import { type SettingsChange, useSettingsData } from "./data/use-settings-data";
@@ -10,7 +10,7 @@ export function useSettings() {
   const { query, save } = useSettingsData();
   const [draft, setDraft] = useState<Partial<UserSettings>>({});
   const settings = {
-    behavior: DEFAULT_BEHAVIOR_OPTION.value,
+    behavior: DEFAULT_BEHAVIOR_VALUE,
     objective: "",
     purpose: "",
     ...query.data,
