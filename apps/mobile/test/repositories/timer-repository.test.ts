@@ -32,6 +32,7 @@ vi.mock("drizzle-orm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("drizzle-orm")>()),
   eq: (column: unknown, value: unknown) => ({ column, value }),
 }));
+const NOW = new Date("2026-01-01T00:00:00.000Z");
 let transactionResult: unknown;
 beforeEach(() => {
   vi.resetAllMocks();
@@ -85,7 +86,7 @@ it("最新タイマーを1件だけ同期取得する", () => {
   expect(mocks.get).toHaveBeenCalledTimes(1);
 });
 it("開始時にタイマーと記録を同じ同期トランザクション内に作る", () => {
-  const result = timerRepository.startSession(600);
+  const result = timerRepository.startSession(600, NOW);
   expect(result).toEqual({ timerId: "timer", archiveId: "archive" });
   expect(mocks.transaction).toHaveBeenCalledTimes(1);
   expect(transactionResult).not.toBeInstanceOf(Promise);
@@ -95,7 +96,12 @@ it("開始時にタイマーと記録を同じ同期トランザクション内�
     expect.objectContaining({ id: "timer", durationSec: 600, elapsedSec: 0 })
   );
   expect(mocks.values).toHaveBeenCalledWith(
-    expect.objectContaining({ id: "archive", timerId: "timer" })
+    expect.objectContaining({
+      id: "archive",
+      timerId: "timer",
+      startAt: NOW,
+      endAt: NOW,
+    })
   );
   expect(mocks.run).toHaveBeenCalledTimes(2);
 });
@@ -108,18 +114,23 @@ it.each([
       timerId: "timer",
       archiveId: "archive",
       elapsedSeconds: 200,
+      pausedAt: NOW,
     });
   } else {
     timerRepository.finishSession({
       timerId: "timer",
       archiveId: "archive",
       durationSeconds: 600,
+      finishedAt: NOW,
     });
   }
   expect(mocks.txUpdate.mock.calls).toEqual([[timers], [archives]]);
   expect(mocks.update).not.toHaveBeenCalled();
   expect(mocks.set).toHaveBeenCalledWith(
     expect.objectContaining({ elapsedSec: operation === "pause" ? 200 : 600 })
+  );
+  expect(mocks.set).toHaveBeenCalledWith(
+    expect.objectContaining({ endAt: NOW, updatedAt: NOW })
   );
   expect(mocks.where.mock.calls).toEqual([
     [{ column: timers.id, value: "timer" }],
@@ -130,12 +141,16 @@ it.each([
 });
 it("再開は既存タイマーの新しい記録だけを作る", () => {
   mocks.id.mockReset().mockReturnValue("new-archive");
-  expect(timerRepository.restartSession("timer")).toEqual({
+  expect(timerRepository.restartSession("timer", NOW)).toEqual({
     archiveId: "new-archive",
   });
   expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(archives);
   expect(mocks.values).toHaveBeenCalledWith(
-    expect.objectContaining({ timerId: "timer", id: "new-archive" })
+    expect.objectContaining({
+      timerId: "timer",
+      id: "new-archive",
+      startAt: NOW,
+    })
   );
   expect(mocks.transaction).not.toHaveBeenCalled();
 });
@@ -158,7 +173,7 @@ it("2件目の書き込みの失敗をトランザクションの呼び出し元
     .mockImplementationOnce(() => {
       throw new Error("Write failed");
     });
-  expect(() => timerRepository.startSession(600)).toThrow("Write failed");
+  expect(() => timerRepository.startSession(600, NOW)).toThrow("Write failed");
   expect(mocks.transaction).toHaveBeenCalledTimes(1);
 });
 it("リセットの書き込み失敗を伝播する", () => {

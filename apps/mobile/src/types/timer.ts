@@ -4,6 +4,8 @@ export interface TimerState {
   currentArchiveId: string | null;
   currentTimerId: string | null;
   durationSeconds: number;
+  /** 実行中のみ設定する終了予定時刻（epoch ms）。残り時間はこの値から計算する */
+  endsAt: number | null;
   isRunning: boolean;
   isTransitioning: boolean;
   remainingSeconds: number;
@@ -42,10 +44,12 @@ export interface TimerSession {
 
 export interface PauseTimerSessionInput extends TimerSession {
   elapsedSeconds: number;
+  pausedAt: Date;
 }
 
 export interface FinishTimerSessionInput extends TimerSession {
   durationSeconds: number;
+  finishedAt: Date;
 }
 
 export interface ResetTimerInput {
@@ -55,9 +59,9 @@ export interface ResetTimerInput {
 
 export interface TimerRepository {
   findLatestTimer(): StoredTimer | undefined;
-  startSession(durationSeconds: number): TimerSession;
+  startSession(durationSeconds: number, startedAt: Date): TimerSession;
   pauseSession(input: PauseTimerSessionInput): void;
-  restartSession(timerId: string): { archiveId: string };
+  restartSession(timerId: string, restartedAt: Date): { archiveId: string };
   finishSession(input: FinishTimerSessionInput): void;
   resetTimer(input: ResetTimerInput): void;
 }

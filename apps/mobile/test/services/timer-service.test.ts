@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TimerService } from "@/services/timer-service";
 import type { TimerRepository } from "@/types/timer";
 import { createIdleTimerState } from "@/utils/timer-utils";
@@ -12,15 +12,21 @@ const repository = {
   resetTimer: vi.fn<TimerRepository["resetTimer"]>(),
 };
 const service = new TimerService(repository);
+const NOW = new Date("2026-01-01T00:00:00.000Z");
 const running = Object.freeze({
   ...createIdleTimerState(600),
   currentTimerId: "timer",
   currentArchiveId: "archive",
+  endsAt: NOW.getTime() + 400_000,
   isRunning: true,
   remainingSeconds: 400,
 });
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.useFakeTimers({ now: NOW });
   repository.startSession.mockReturnValue({
     timerId: "timer",
     archiveId: "archive",
@@ -32,8 +38,12 @@ describe("TimerService", () => {
     const result = service.startOrResume(
       Object.freeze(createIdleTimerState(600))
     );
-    expect(repository.startSession).toHaveBeenCalledWith(600);
-    expect(result?.state).toEqual({ ...running, remainingSeconds: 600 });
+    expect(repository.startSession).toHaveBeenCalledWith(600, NOW);
+    expect(result?.state).toEqual({
+      ...running,
+      endsAt: NOW.getTime() + 600_000,
+      remainingSeconds: 600,
+    });
     expect(result?.message).toEqual({
       timerId: "timer",
       type: "start",
@@ -46,10 +56,12 @@ describe("TimerService", () => {
       ...running,
       isRunning: false,
       currentArchiveId: null,
+      endsAt: null,
     });
-    expect(repository.restartSession).toHaveBeenCalledWith("timer");
+    expect(repository.restartSession).toHaveBeenCalledWith("timer", NOW);
     expect(repository.startSession).not.toHaveBeenCalled();
     expect(result?.state.remainingSeconds).toBe(400);
+    expect(result?.state.endsAt).toBe(NOW.getTime() + 400_000);
     expect(result?.message).toEqual({
       timerId: "timer",
       type: "restart",
@@ -72,20 +84,32 @@ describe("TimerService", () => {
       timerId: "timer",
       archiveId: "archive",
       elapsedSeconds: 200,
+      pausedAt: NOW,
     });
     expect(result?.state).toEqual({
       ...running,
       isRunning: false,
       currentArchiveId: null,
+      endsAt: null,
     });
     expect(result?.message.type).toBe("stop");
   });
-  it("0秒になった実行中タイマーを完了保存する", () => {
-    const result = service.finish({ ...running, remainingSeconds: 0 });
+  it("停止時の経過時間は表示中の残り時間ではなく終了予定時刻から計算する", () => {
+    vi.advanceTimersByTime(150_000);
+    const result = service.pause(running);
+    expect(repository.pauseSession).toHaveBeenCalledWith(
+      expect.objectContaining({ elapsedSeconds: 350 })
+    );
+    expect(result?.state.remainingSeconds).toBe(250);
+  });
+  it("0秒になった実行中タイマーを予定終了時刻で完了保存する", () => {
+    const endsAt = NOW.getTime() - 5000;
+    const result = service.finish({ ...running, endsAt, remainingSeconds: 0 });
     expect(repository.finishSession).toHaveBeenCalledWith({
       timerId: "timer",
       archiveId: "archive",
       durationSeconds: 600,
+      finishedAt: new Date(endsAt),
     });
     expect(result?.state.isRunning).toBe(false);
     expect(result?.message.type).toBe("finish");

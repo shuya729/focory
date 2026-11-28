@@ -63,10 +63,12 @@ vi.mock("@/hooks/use-timer-message", () => ({
 vi.mock("@/hooks/use-timer-lifecycle", () => ({
   useTimerLifecycle: mocks.lifecycle,
 }));
+const NOW = new Date("2026-01-01T00:00:00.000Z");
 const running: TimerState = {
   ...createIdleTimerState(600),
   currentTimerId: "timer",
   currentArchiveId: "archive",
+  endsAt: NOW.getTime() + 600_000,
   isRunning: true,
 };
 const started: TimerTransition = {
@@ -80,7 +82,7 @@ const started: TimerTransition = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: NOW });
   mocks.latest = { isPending: false, data: null };
   mocks.duration = { isPending: false, data: 600 };
   mocks.isSaving = false;
@@ -182,7 +184,7 @@ it("残り0秒になったら一度だけ完了を要求し、成功後にfinish
   act(() =>
     mocks.start.mock.calls[0]?.[1].onSuccess?.({
       ...started,
-      state: { ...running, remainingSeconds: 1 },
+      state: { ...running, endsAt: NOW.getTime() + 1000, remainingSeconds: 1 },
     })
   );
   act(() => vi.advanceTimersByTime(1000));
@@ -211,6 +213,15 @@ it("残り0秒になったら一度だけ完了を要求し、成功後にfinish
     ...finished.message,
     isMessageFailureFeedbackEnabled: true,
   });
+});
+it("JS の実行が遅れても残り時間は終了予定時刻から計算する", () => {
+  const { result } = renderHook(() => useTimerRuntime());
+  act(() => result.current.actions.startOrResumeTimer());
+  act(() => mocks.start.mock.calls[0]?.[1].onSuccess?.(started));
+  // tick が止まっている間に時間だけが進んだ状況を再現する
+  vi.setSystemTime(NOW.getTime() + 10_000);
+  act(() => vi.advanceTimersByTime(250));
+  expect(result.current.snapshot.timerState.remainingSeconds).toBe(590);
 });
 it("リセットは保存成功後に時間とメッセージを戻し、連打を拒否する", () => {
   mocks.latest.data = {

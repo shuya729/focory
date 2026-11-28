@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_TIMER_DURATION_SECONDS } from "@/constants/timer-constants";
 import {
   calculateElapsedSeconds,
+  calculateRemainingSeconds,
   clampTimerDurationSeconds,
   createIdleTimerState,
   formatCompactDuration,
@@ -47,10 +48,21 @@ describe("タイマーの時間計算", () => {
       currentTimerId: null,
       currentArchiveId: null,
       durationSeconds: 600,
+      endsAt: null,
       remainingSeconds: 600,
       isRunning: false,
       isTransitioning: false,
     });
+  });
+  it.each([
+    [10_000, 0, 10],
+    [10_000, 1, 10],
+    [10_000, 999, 10],
+    [10_000, 1000, 9],
+    [10_000, 10_000, 0],
+    [10_000, 15_000, 0],
+  ])("終了予定時刻 %i・現在 %i の残り時間は %i 秒（端数は切り上げ、負にならない）", (endsAt, now, expected) => {
+    expect(calculateRemainingSeconds(endsAt, now)).toBe(expected);
   });
 });
 describe("保存タイマーの復元", () => {
