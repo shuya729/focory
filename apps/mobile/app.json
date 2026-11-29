@@ -47,7 +47,21 @@
       "./plugins/with-adi-registration",
       "expo-image",
       "expo-secure-store",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/JetBrainsMono-Thin.ttf",
+            "./assets/fonts/JetBrainsMono-ExtraLight.ttf",
+            "./assets/fonts/JetBrainsMono-Light.ttf",
+            "./assets/fonts/JetBrainsMono-Regular.ttf",
+            "./assets/fonts/JetBrainsMono-Medium.ttf",
+            "./assets/fonts/JetBrainsMono-SemiBold.ttf",
+            "./assets/fonts/JetBrainsMono-Bold.ttf",
+            "./assets/fonts/JetBrainsMono-ExtraBold.ttf"
+          ]
+        }
+      ],
       "expo-status-bar"
     ],
     "experiments": {

@@ -2,7 +2,6 @@ import "react-native-get-random-values";
 import { ThemeProvider } from "expo-router/react-navigation";
 import "@/global.css";
 import { PortalHost } from "@rn-primitives/portal";
-import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { hide, preventAutoHideAsync } from "expo-splash-screen";
 import { useEffect } from "react";
@@ -20,25 +19,15 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
-    "JetBrainsMono-Bold": require("../../assets/fonts/JetBrainsMono-Bold.ttf"),
-    "JetBrainsMono-ExtraBold": require("../../assets/fonts/JetBrainsMono-ExtraBold.ttf"),
-    "JetBrainsMono-ExtraLight": require("../../assets/fonts/JetBrainsMono-ExtraLight.ttf"),
-    "JetBrainsMono-Light": require("../../assets/fonts/JetBrainsMono-Light.ttf"),
-    "JetBrainsMono-Medium": require("../../assets/fonts/JetBrainsMono-Medium.ttf"),
-    "JetBrainsMono-Regular": require("../../assets/fonts/JetBrainsMono-Regular.ttf"),
-    "JetBrainsMono-SemiBold": require("../../assets/fonts/JetBrainsMono-SemiBold.ttf"),
-    "JetBrainsMono-Thin": require("../../assets/fonts/JetBrainsMono-Thin.ttf"),
-  });
-  const { error, isReady } = useAppBootstrap(loaded);
+  const { error, isReady } = useAppBootstrap();
 
   useEffect(() => {
-    if (loaded && (isReady || error)) {
+    if (isReady || error) {
       hide();
     }
-  }, [error, isReady, loaded]);
+  }, [error, isReady]);
 
-  if (!(loaded && (isReady || error))) {
+  if (!(isReady || error)) {
     return null;
   }
 
