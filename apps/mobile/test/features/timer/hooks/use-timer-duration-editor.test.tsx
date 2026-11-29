@@ -23,21 +23,20 @@ it("保存済みの設定値を表示し、編集済みの値は上書きしな�
   act(() => useTimerPreferencesStore.setState({ durationSeconds: 1200 }));
   expect(result.current.selectedMinutes).toBe(15);
 });
-it("分と秒の編集を秒数で保存して閉じる", () => {
+it("分と秒の編集を秒数にして保存する", () => {
   const { result } = renderHook(() => useTimerDurationEditor());
-  const close = vi.fn();
   act(() => {
     result.current.setSelectedMinutes(2);
     result.current.setSelectedSeconds(5);
   });
-  act(() => result.current.saveSelectedDuration(close));
+  act(() => result.current.saveSelectedDuration());
   expect(changeDuration).toHaveBeenCalledWith(125);
-  expect(close).toHaveBeenCalledTimes(1);
 });
-it("0秒の保存は拒否する", () => {
+it("0秒なら保存できない状態にする", () => {
   const { result } = renderHook(() => useTimerDurationEditor());
-  act(() => result.current.setSelectedMinutes(0));
-  act(() => result.current.saveSelectedDuration(vi.fn()));
+  act(() => {
+    result.current.setSelectedMinutes(0);
+    result.current.setSelectedSeconds(0);
+  });
   expect(result.current.isSaveDisabled).toBe(true);
-  expect(changeDuration).not.toHaveBeenCalled();
 });

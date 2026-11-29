@@ -21,17 +21,9 @@ export function useTimerDurationEditor() {
     selectedSeconds
   );
 
-  const saveSelectedDuration = (onSuccess: () => void) => {
-    if (selectedDurationSeconds === 0) {
-      return;
-    }
-    changeDuration(selectedDurationSeconds);
-    onSuccess();
-  };
-
   return {
     isSaveDisabled: selectedDurationSeconds === 0,
-    saveSelectedDuration,
+    saveSelectedDuration: () => changeDuration(selectedDurationSeconds),
     selectedMinutes,
     selectedSeconds,
     setSelectedMinutes: setDraftMinutes,

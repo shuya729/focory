@@ -1,30 +1,24 @@
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
-import { useEffect, useMemo, useState } from "react";
-import { archiveRepository } from "@/features/archive/archive-repository";
+import { startOfMonth, subMonths } from "date-fns";
+import { useMemo, useState } from "react";
 import {
   ARCHIVE_MONTHS_INCREMENT,
   INITIAL_ARCHIVE_MONTHS_COUNT,
 } from "@/features/archive/constants";
-import { buildArchiveMonths } from "@/features/archive/utils";
-import { showErrorToast } from "@/lib/toast";
 
 export function useArchiveCalendar() {
-  const { data, error } = useLiveQuery(archiveRepository.selectRecords());
   const [visibleMonthCount, setVisibleMonthCount] = useState(
     INITIAL_ARCHIVE_MONTHS_COUNT
   );
 
-  useEffect(() => {
-    if (error) {
-      showErrorToast("過去の記録の読み込みに失敗しました");
-    }
-  }, [error]);
+  // 月初の Date は各月の監視の deps になるため、同じ月では同じ参照を保つ
+  const monthStarts = useMemo(() => {
+    const thisMonthStart = startOfMonth(new Date());
+    return Array.from({ length: visibleMonthCount }, (_, monthOffset) =>
+      subMonths(thisMonthStart, monthOffset)
+    );
+  }, [visibleMonthCount]);
 
-  const archiveMonths = useMemo(
-    () => buildArchiveMonths(data ?? [], visibleMonthCount),
-    [data, visibleMonthCount]
-  );
   const loadMoreMonths = () =>
     setVisibleMonthCount((current) => current + ARCHIVE_MONTHS_INCREMENT);
-  return { archiveMonths, loadMoreMonths };
+  return { monthStarts, loadMoreMonths };
 }

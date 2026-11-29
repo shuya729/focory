@@ -8,7 +8,8 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { DAY_CATEGORIES, DAY_LABELS } from "@/features/archive/constants";
 import { useArchiveCalendar } from "@/features/archive/hooks/use-archive-calendar";
-import type { ArchiveMonth, DayCategory } from "@/features/archive/types";
+import { useArchiveMonth } from "@/features/archive/hooks/use-archive-month";
+import type { DayCategory } from "@/features/archive/types";
 import {
   formatCompactDuration,
   getDayCategoryColorClassName,
@@ -17,7 +18,7 @@ import { cn } from "@/utils/cn";
 
 export function ArchiveScreen() {
   const router = useRouter();
-  const { archiveMonths, loadMoreMonths } = useArchiveCalendar();
+  const { monthStarts, loadMoreMonths } = useArchiveCalendar();
 
   return (
     <View className="flex-1 px-6 pt-2 pb-2">
@@ -37,11 +38,11 @@ export function ArchiveScreen() {
 
         <FlatList
           className="flex-1"
-          data={archiveMonths}
-          keyExtractor={(month) => month.id}
+          data={monthStarts}
+          keyExtractor={(monthStart) => monthStart.toISOString()}
           onEndReached={loadMoreMonths}
           onEndReachedThreshold={0.4}
-          renderItem={({ item }) => <MonthSection month={item} />}
+          renderItem={({ item }) => <MonthSection monthStart={item} />}
           showsVerticalScrollIndicator={false}
         />
       </View>
@@ -83,10 +84,12 @@ function LegendItem({ colorClassName, label }: LegendItemProps) {
 }
 
 interface MonthSectionProps {
-  month: ArchiveMonth;
+  monthStart: Date;
 }
 
-function MonthSection({ month }: MonthSectionProps) {
+function MonthSection({ monthStart }: MonthSectionProps) {
+  const month = useArchiveMonth(monthStart);
+
   return (
     <Card className="mx-auto w-full max-w-96 gap-2 border-0 bg-transparent px-2 pt-2 pb-6 shadow-none">
       <View className="flex-row items-center justify-between py-1">

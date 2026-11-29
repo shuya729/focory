@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  buildArchiveMonths,
+  buildArchiveMonth,
   classifyDayCategory,
   formatCompactDuration,
 } from "@/features/archive/utils";
@@ -9,18 +9,16 @@ const ORIGINAL_TZ = process.env.TZ;
 afterEach(() => {
   process.env.TZ = ORIGINAL_TZ;
 });
-const today = new Date(2026, 9, 7, 12);
 describe("アーカイブ集計", () => {
-  it("記録なしでも指定月数のカレンダーを作る", () => {
-    const months = buildArchiveMonths([], 3, today);
-    expect(months.map((month) => month.id)).toEqual([
-      "2026-10",
-      "2026-09",
-      "2026-08",
-    ]);
-    expect(months.map((month) => month.totalSeconds)).toEqual([0, 0, 0]);
+  it("記録なしでも月のカレンダーを作る", () => {
+    const month = buildArchiveMonth(new Date(2026, 9, 1), []);
+    expect(month).toMatchObject({
+      id: "2026-10",
+      title: "2026年 10月",
+      totalSeconds: 0,
+    });
     expect(
-      months[0]?.weeks.flat().filter((day) => day.dayOfMonth !== null)
+      month.weeks.flat().filter((day) => day.dayOfMonth !== null)
     ).toHaveLength(31);
   });
   it("同じ日の複数記録を月の合計へ加算する", () => {
@@ -34,9 +32,11 @@ describe("アーカイブ集計", () => {
         endAt: new Date(2026, 9, 2, 11, 10),
       },
     ];
-    expect(buildArchiveMonths(records, 1, today)[0]?.totalSeconds).toBe(1800);
+    expect(buildArchiveMonth(new Date(2026, 9, 1), records).totalSeconds).toBe(
+      1800
+    );
   });
-  it("月をまたぐ記録を日境界で分けて各月へ集計する", () => {
+  it("月をまたぐ記録は、その月の日に含まれる分だけを集計する", () => {
     const records = [
       {
         startAt: new Date(2026, 8, 30, 23, 30),
@@ -44,7 +44,9 @@ describe("アーカイブ集計", () => {
       },
     ];
     expect(
-      buildArchiveMonths(records, 2, today).map((month) => month.totalSeconds)
+      [new Date(2026, 9, 1), new Date(2026, 8, 1)].map(
+        (monthStart) => buildArchiveMonth(monthStart, records).totalSeconds
+      )
     ).toEqual([1800, 1800]);
   });
   it("夏時間の切り替えをまたぐ記録もカレンダー上の日付で分ける", () => {
@@ -55,39 +57,27 @@ describe("アーカイブ集計", () => {
         endAt: new Date(2026, 10, 3, 12),
       },
     ];
-    const [november] = buildArchiveMonths(records, 1, new Date(2026, 10, 15));
-    const days = november?.weeks
-      .flat()
-      .filter((day) => day.dayOfMonth !== null);
-    expect(days?.[2]?.category).toEqual(classifyDayCategory(12 * 3600));
-    expect(november?.totalSeconds).toBe((25 + 24 + 12) * 3600);
+    const november = buildArchiveMonth(new Date(2026, 10, 1), records);
+    const days = november.weeks.flat().filter((day) => day.dayOfMonth !== null);
+    expect(days[2]?.category).toEqual(classifyDayCategory(12 * 3600));
+    expect(november.totalSeconds).toBe((25 + 24 + 12) * 3600);
   });
   it("0秒・逆転した区間を加算しない", () => {
+    const at = new Date(2026, 9, 7, 12);
     expect(
-      buildArchiveMonths(
-        [
-          { startAt: today, endAt: today },
-          { startAt: today, endAt: new Date(today.getTime() - 1000) },
-        ],
-        1,
-        today
-      )[0]?.totalSeconds
+      buildArchiveMonth(new Date(2026, 9, 1), [
+        { startAt: at, endAt: at },
+        { startAt: at, endAt: new Date(at.getTime() - 1000) },
+      ]).totalSeconds
     ).toBe(0);
   });
   it("うるう年の2月を生成する", () => {
-    const months = buildArchiveMonths(
-      [
-        {
-          startAt: new Date(2024, 1, 29),
-          endAt: new Date(2024, 1, 29, 1),
-        },
-      ],
-      1,
-      new Date(2024, 1, 29)
-    );
-    expect(months[0]?.totalSeconds).toBe(3600);
+    const month = buildArchiveMonth(new Date(2024, 1, 1), [
+      { startAt: new Date(2024, 1, 29), endAt: new Date(2024, 1, 29, 1) },
+    ]);
+    expect(month.totalSeconds).toBe(3600);
     expect(
-      months[0]?.weeks.flat().filter((day) => day.dayOfMonth !== null)
+      month.weeks.flat().filter((day) => day.dayOfMonth !== null)
     ).toHaveLength(29);
   });
   it.each([
