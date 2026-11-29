@@ -14,7 +14,10 @@ interface TimerMessageStore {
   request: (input: RequestTimerMessageInput) => Promise<void>;
 }
 
-const generateMessage = async (input: RequestTimerMessageInput) => {
+const generateMessage = async (
+  input: RequestTimerMessageInput,
+  signal: AbortSignal
+) => {
   const { behavior, objective, purpose } = useSettingsStore.getState();
   const { data } = await fetchClient.POST("/v1/messages", {
     body: {
@@ -26,6 +29,7 @@ const generateMessage = async (input: RequestTimerMessageInput) => {
       objective: toNullableSettingValue(objective),
       purpose: toNullableSettingValue(purpose),
     },
+    signal,
   });
   const message = data?.data.message.content.trim();
   if (!message) {
@@ -34,7 +38,12 @@ const generateMessage = async (input: RequestTimerMessageInput) => {
   return message;
 };
 
-let latestRequestId = 0;
+let activeRequest: AbortController | null = null;
+
+const abortActiveRequest = () => {
+  activeRequest?.abort();
+  activeRequest = null;
+};
 
 export const useTimerMessageStore = create<TimerMessageStore>()(
   persist(
@@ -42,29 +51,32 @@ export const useTimerMessageStore = create<TimerMessageStore>()(
       isGenerating: false,
       message: "",
       clear: () => {
-        latestRequestId += 1;
+        abortActiveRequest();
         set({ isGenerating: false, message: "" });
       },
       request: async (input) => {
-        latestRequestId += 1;
-        const requestId = latestRequestId;
+        abortActiveRequest();
+        const request = new AbortController();
+        activeRequest = request;
         set({ isGenerating: true, message: "" });
-        let message = "";
         try {
-          message = await generateMessage(input);
-        } catch {
-          if (requestId === latestRequestId) {
-            set({ isGenerating: false });
-            if (input.isMessageFailureFeedbackEnabled !== false) {
-              showErrorToast("メッセージの生成に失敗しました");
-            }
+          const message = await generateMessage(input, request.signal);
+          if (!request.signal.aborted) {
+            set({ isGenerating: false, message });
           }
-          return;
+        } catch {
+          if (request.signal.aborted) {
+            return;
+          }
+          set({ isGenerating: false });
+          if (input.isMessageFailureFeedbackEnabled !== false) {
+            showErrorToast("メッセージの生成に失敗しました");
+          }
+        } finally {
+          if (activeRequest === request) {
+            activeRequest = null;
+          }
         }
-        if (requestId !== latestRequestId) {
-          return;
-        }
-        set({ isGenerating: false, message });
       },
     }),
     {
