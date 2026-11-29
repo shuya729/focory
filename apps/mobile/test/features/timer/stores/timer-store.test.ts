@@ -29,11 +29,6 @@ vi.mock("@/features/timer/timer-repository", () => ({
     resetTimer: mocks.resetTimer,
   },
 }));
-vi.mock("@/lib/kv/client", () => ({
-  getKVItem: () => null,
-  setKVItem: vi.fn(),
-  removeKVItem: vi.fn(),
-}));
 vi.mock("@/features/timer/stores/timer-message-store", () => ({
   useTimerMessageStore: {
     getState: () => ({ request: mocks.request, clear: mocks.clear }),

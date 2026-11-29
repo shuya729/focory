@@ -1,10 +1,10 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { useSettingsStore } from "@/features/settings/stores/settings-store";
 import { toNullableSettingValue } from "@/features/settings/utils";
 import type { RequestTimerMessageInput } from "@/features/timer/types";
 import { fetchClient } from "@/lib/api/client";
-import { getKVItem, removeKVItem, setKVItem } from "@/lib/kv/client";
-import { TIMER_MESSAGE_KEY } from "@/lib/kv/keys";
+import { kvStorage } from "@/lib/kv/storage";
 import { showErrorToast } from "@/lib/toast";
 
 interface TimerMessageStore {
@@ -13,27 +13,6 @@ interface TimerMessageStore {
   clear: () => void;
   request: (input: RequestTimerMessageInput) => Promise<void>;
 }
-
-const readSavedMessage = () => {
-  try {
-    return getKVItem(TIMER_MESSAGE_KEY)?.trim() ?? "";
-  } catch {
-    showErrorToast("メッセージの読み込みに失敗しました");
-    return "";
-  }
-};
-
-const persistMessage = (message: string) => {
-  try {
-    if (message) {
-      setKVItem(TIMER_MESSAGE_KEY, message);
-    } else {
-      removeKVItem(TIMER_MESSAGE_KEY);
-    }
-  } catch {
-    showErrorToast("メッセージの保存に失敗しました");
-  }
-};
 
 const generateMessage = async (input: RequestTimerMessageInput) => {
   const { behavior, objective, purpose } = useSettingsStore.getState();
@@ -57,35 +36,41 @@ const generateMessage = async (input: RequestTimerMessageInput) => {
 
 let latestRequestId = 0;
 
-export const useTimerMessageStore = create<TimerMessageStore>()((set) => ({
-  isGenerating: false,
-  message: readSavedMessage(),
-  clear: () => {
-    latestRequestId += 1;
-    set({ isGenerating: false, message: "" });
-    persistMessage("");
-  },
-  request: async (input) => {
-    latestRequestId += 1;
-    const requestId = latestRequestId;
-    set({ isGenerating: true, message: "" });
-    persistMessage("");
-    let message = "";
-    try {
-      message = await generateMessage(input);
-    } catch {
-      if (requestId === latestRequestId) {
-        set({ isGenerating: false });
-        if (input.isMessageFailureFeedbackEnabled !== false) {
-          showErrorToast("メッセージの生成に失敗しました");
+export const useTimerMessageStore = create<TimerMessageStore>()(
+  persist(
+    (set) => ({
+      isGenerating: false,
+      message: "",
+      clear: () => {
+        latestRequestId += 1;
+        set({ isGenerating: false, message: "" });
+      },
+      request: async (input) => {
+        latestRequestId += 1;
+        const requestId = latestRequestId;
+        set({ isGenerating: true, message: "" });
+        let message = "";
+        try {
+          message = await generateMessage(input);
+        } catch {
+          if (requestId === latestRequestId) {
+            set({ isGenerating: false });
+            if (input.isMessageFailureFeedbackEnabled !== false) {
+              showErrorToast("メッセージの生成に失敗しました");
+            }
+          }
+          return;
         }
-      }
-      return;
+        if (requestId !== latestRequestId) {
+          return;
+        }
+        set({ isGenerating: false, message });
+      },
+    }),
+    {
+      name: "focory:timer-message",
+      storage: kvStorage,
+      partialize: ({ message }) => ({ message }),
     }
-    if (requestId !== latestRequestId) {
-      return;
-    }
-    set({ isGenerating: false, message });
-    persistMessage(message);
-  },
-}));
+  )
+);

@@ -20,9 +20,11 @@ export function useSettings() {
 
   const saveDraft = (field: TextSettingField) => {
     const value = draft[field];
-    if (value !== undefined && save(field, value)) {
-      setDraft(({ [field]: _saved, ...rest }) => rest);
+    if (value === undefined) {
+      return;
     }
+    save(field, value);
+    setDraft(({ [field]: _saved, ...rest }) => rest);
   };
 
   return {

@@ -1,18 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { TIMER_MESSAGE_KEY } from "@/lib/kv/keys";
 import { createDeferred } from "../../../deferred";
 
+const MESSAGE_KEY = "focory:timer-message";
 const mocks = vi.hoisted(() => ({
-  get: vi.fn(),
-  set: vi.fn(),
-  remove: vi.fn(),
   post: vi.fn(),
   toast: vi.fn(),
-}));
-vi.mock("@/lib/kv/client", () => ({
-  getKVItem: mocks.get,
-  setKVItem: mocks.set,
-  removeKVItem: mocks.remove,
 }));
 vi.mock("@/lib/api/client", () => ({ fetchClient: { POST: mocks.post } }));
 vi.mock("@/features/settings/stores/settings-store", () => ({
@@ -31,6 +23,10 @@ const input = {
 const success = (content: string) => ({
   data: { data: { message: { content } } },
 });
+const importStorage = async () =>
+  (await import("expo-sqlite/kv-store")).default;
+const readSavedMessage = async () =>
+  JSON.parse((await importStorage()).getItemSync(MESSAGE_KEY) ?? "null");
 const importStore = async () =>
   (await import("@/features/timer/stores/timer-message-store"))
     .useTimerMessageStore;
@@ -38,14 +34,18 @@ const importStore = async () =>
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
-  mocks.get.mockReturnValue(null);
 });
 
 it("前回のメッセージを読み込んで表示する", async () => {
-  mocks.get.mockReturnValue("前回のメッセージ");
+  (await importStorage()).setItemSync(
+    MESSAGE_KEY,
+    JSON.stringify({ state: { message: "前回のメッセージ" }, version: 0 })
+  );
   const store = await importStore();
-  expect(store.getState().message).toBe("前回のメッセージ");
-  expect(mocks.get).toHaveBeenCalledWith(TIMER_MESSAGE_KEY);
+  expect(store.getState()).toMatchObject({
+    isGenerating: false,
+    message: "前回のメッセージ",
+  });
 });
 it("保存済みの設定を API の入力に変換し、生成したメッセージを保存する", async () => {
   mocks.post.mockResolvedValue(success("始めましょう"));
@@ -68,7 +68,10 @@ it("保存済みの設定を API の入力に変換し、生成したメッセ�
     isGenerating: false,
     message: "始めましょう",
   });
-  expect(mocks.set).toHaveBeenCalledWith(TIMER_MESSAGE_KEY, "始めましょう");
+  expect(await readSavedMessage()).toEqual({
+    state: { message: "始めましょう" },
+    version: 0,
+  });
 });
 it("生成に失敗したら通知し、通知しない指定なら通知しない", async () => {
   mocks.post.mockResolvedValue({ error: { error: "failed" } });
@@ -110,5 +113,5 @@ it("消去すると生成中の応答を無視し、保存したメッセージ�
   pending.resolve(success("遅れた"));
   await request;
   expect(store.getState()).toMatchObject({ isGenerating: false, message: "" });
-  expect(mocks.remove).toHaveBeenCalledWith(TIMER_MESSAGE_KEY);
+  expect(await readSavedMessage()).toMatchObject({ state: { message: "" } });
 });

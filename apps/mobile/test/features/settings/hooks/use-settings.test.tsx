@@ -9,16 +9,11 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock("@/lib/kv/client", () => ({
-  getKVItem: () => null,
-  setKVItem: vi.fn(),
-}));
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: mocks.open }));
 vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.save.mockReturnValue(true);
   useSettingsStore.setState({
     behavior: "supporter",
     objective: "目的",
@@ -71,13 +66,6 @@ it("保存に成功したら入力中の値を消し、保存済みの値を表�
   act(() => result.current.handleEndEditingObjective());
   expect(mocks.save).toHaveBeenCalledTimes(1);
   expect(result.current.objective).toBe("新目的");
-});
-it("保存に失敗したら入力中の値を残す", () => {
-  mocks.save.mockReturnValue(false);
-  const { result } = renderHook(() => useSettings());
-  act(() => result.current.handleChangeObjective("未保存"));
-  act(() => result.current.handleEndEditingObjective());
-  expect(result.current.objective).toBe("未保存");
 });
 it("リンクを開く失敗を通知する", async () => {
   mocks.open.mockRejectedValue(new Error("Open failed"));
