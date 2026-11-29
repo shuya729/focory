@@ -2,6 +2,7 @@ import "react-native-get-random-values";
 import { ThemeProvider } from "expo-router/react-navigation";
 import "@/global.css";
 import { PortalHost } from "@rn-primitives/portal";
+import { setNotificationHandler } from "expo-notifications";
 import { Stack } from "expo-router";
 import { hide, preventAutoHideAsync } from "expo-splash-screen";
 import { useEffect } from "react";
@@ -13,6 +14,16 @@ import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { NAV_THEME, THEME } from "@/theme";
 
 preventAutoHideAsync();
+
+// メッセージは画面に表示されるため、アプリを開いている間は通知を出さない
+setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: false,
+    shouldShowList: false,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
 export const unstable_settings = {
   anchor: "(tabs)",
