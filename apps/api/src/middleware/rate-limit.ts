@@ -10,14 +10,14 @@ interface RateLimitOptions {
 }
 
 export interface RateLimitVariables {
-  rc: RedisClient;
+  redis: RedisClient;
   userId: string;
 }
 
 export const createRateLimit = ({ limit, window, prefix }: RateLimitOptions) =>
   createMiddleware<{ Variables: RateLimitVariables }>(async (c, next) => {
     const limiter = new Ratelimit({
-      redis: c.get("rc"),
+      redis: c.get("redis"),
       limiter: Ratelimit.slidingWindow(limit, window),
       prefix,
       analytics: false,
