@@ -103,7 +103,7 @@ Expo Router のルール上、画面は `src/app` 配下のファイルで定義
 * 役割: ナビゲーター定義、Provider 合成、認証境界、初期化コード
 * ルール:
 
-  * root `_layout.tsx` はフォント読み込み、splash 制御、グローバル Provider 合成の入口
+  * root `_layout.tsx` は splash 制御とグローバル Provider 合成の入口（フォントは `app.json` の expo-font プラグインでアプリに組み込む）
   * 画面単位でしか使わない Provider は、そのルートの `_layout.tsx` に閉じる
   * tabs / stack / modal などのナビゲーション責務をここへ集約する
 

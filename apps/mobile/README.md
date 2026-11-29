@@ -48,6 +48,7 @@ src/
 
 - **UI**: NativeWind (Tailwind for RN) / `@rn-primitives/*` / `lucide-react-native` / `sonner-native`
 - **状態**: Zustand
+- **日付計算**: date-fns
 - **認証**: Better Auth (Expo) + expo-secure-store
 - **ローカル DB**: Drizzle ORM + expo-sqlite
 - **通知**: expo-notifications（離脱検知時の push 送信）
