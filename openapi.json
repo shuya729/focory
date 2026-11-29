@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "components": {
     "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token"
       }
     }
   },
@@ -44,14 +44,7 @@
                               "minLength": 1
                             },
                             "email": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                              "type": ["string", "null"]
                             },
                             "content": {
                               "type": "string",
@@ -60,12 +53,12 @@
                             "createdAt": {
                               "type": "string",
                               "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             },
                             "updatedAt": {
                               "type": "string",
                               "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
                           "required": [
@@ -75,13 +68,16 @@
                             "content",
                             "createdAt",
                             "updatedAt"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["contact"]
+                      "required": ["contact"],
+                      "additionalProperties": false
                     }
                   },
-                  "required": ["data"]
+                  "required": ["data"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -97,7 +93,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -113,7 +110,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -132,14 +130,7 @@
                     "maxLength": 200
                   },
                   "email": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["string", "null"]
                   },
                   "content": {
                     "type": "string",
@@ -161,7 +152,7 @@
         "summary": "プッシュトークンを登録",
         "security": [
           {
-            "bearerAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -183,13 +174,16 @@
                               "pattern": "^(Exponent|Expo)PushToken\\[[^\\]]+\\]$"
                             }
                           },
-                          "required": ["token"]
+                          "required": ["token"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["pushToken"]
+                      "required": ["pushToken"],
+                      "additionalProperties": false
                     }
                   },
-                  "required": ["data"]
+                  "required": ["data"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -205,7 +199,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -221,7 +216,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -237,7 +233,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -269,7 +266,7 @@
         "summary": "パーソナライズされたメッセージを生成して保存",
         "security": [
           {
-            "bearerAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -316,24 +313,10 @@
                               "minLength": 1
                             },
                             "objective": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                              "type": ["string", "null"]
                             },
                             "purpose": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                              "type": ["string", "null"]
                             },
                             "durationSec": {
                               "type": "integer",
@@ -348,12 +331,12 @@
                             "createdAt": {
                               "type": "string",
                               "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             },
                             "updatedAt": {
                               "type": "string",
                               "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
                           "required": [
@@ -368,13 +351,16 @@
                             "elapsedSec",
                             "createdAt",
                             "updatedAt"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["message"]
+                      "required": ["message"],
+                      "additionalProperties": false
                     }
                   },
-                  "required": ["data"]
+                  "required": ["data"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -390,7 +376,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -406,7 +393,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -422,7 +410,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -438,7 +427,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -454,7 +444,8 @@
                       "type": "string"
                     }
                   },
-                  "required": ["error"]
+                  "required": ["error"],
+                  "additionalProperties": false
                 }
               }
             }

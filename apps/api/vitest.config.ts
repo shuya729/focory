@@ -11,7 +11,12 @@ export default defineConfig({
     coverage: {
       provider: "istanbul",
       include: ["src/**/*.ts"],
-      exclude: ["src/**/types.ts", "src/types/**/*.ts", "src/lib/**/*.ts"],
+      exclude: [
+        "src/**/types.ts",
+        "src/lib/db/**/*.ts",
+        "src/lib/redis/**/*.ts",
+        "src/lib/auth/**/*.ts",
+      ],
       reporter: ["text", "html"],
       thresholds: {
         statements: 80,

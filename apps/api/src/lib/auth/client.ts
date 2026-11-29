@@ -1,30 +1,39 @@
-import { env } from "node:process";
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { anonymous } from "better-auth/plugins";
 import { v7 } from "uuid";
 import type { DbClient } from "../db/client";
-import schema from "../db/schema";
+import { authSchema } from "../db/schema";
 import type { RedisClient } from "../redis/client";
 
-export const getAuth = (db: DbClient, redis: RedisClient) =>
+const SECONDS_PER_DAY = 60 * 60 * 24;
+const SESSION_EXPIRES_IN_SECONDS = SECONDS_PER_DAY * 90;
+const SESSION_UPDATE_AGE_SECONDS = SECONDS_PER_DAY;
+
+export const createAuth = (
+  env: CloudflareBindings,
+  db: DbClient,
+  redis: RedisClient
+) =>
   betterAuth({
     basePath: "/v1/auth",
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
     advanced: {
       database: {
         generateId: () => v7(),
       },
     },
     database: drizzleAdapter(db, {
-      schema,
+      schema: authSchema,
       provider: "pg",
       usePlural: true,
     }),
     plugins: [expo(), anonymous()],
     session: {
-      expiresIn: 60 * 60 * 24 * 90,
-      updateAge: 60 * 60 * 24,
+      expiresIn: SESSION_EXPIRES_IN_SECONDS,
+      updateAge: SESSION_UPDATE_AGE_SECONDS,
     },
     secondaryStorage: {
       get: async (key) => await redis.get(key),
@@ -51,4 +60,4 @@ export const getAuth = (db: DbClient, redis: RedisClient) =>
     trustedOrigins: [env.TRUSTED_ORIGIN],
   });
 
-export type AuthClient = ReturnType<typeof getAuth>;
+export type AuthClient = ReturnType<typeof createAuth>;
