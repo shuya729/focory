@@ -1,3 +1,7 @@
+import {
+  createExecutionContext,
+  waitOnExecutionContext,
+} from "cloudflare:test";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TextGenerationError } from "../../../src/errors";
@@ -6,9 +10,15 @@ import { postMessageResponseSchema } from "../../../src/features/messages/schema
 import { LlmClient } from "../../../src/lib/llm/client";
 import { handleError } from "../../../src/middleware/handle-error";
 
-const mocks = vi.hoisted(() => ({ insertMessage: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  insertMessage: vi.fn(),
+  sendPushNotificationToUser: vi.fn(),
+}));
 vi.mock("../../../src/features/messages/repository", () => ({
   insertMessage: mocks.insertMessage,
+}));
+vi.mock("../../../src/features/push-notifications/service", () => ({
+  sendPushNotificationToUser: mocks.sendPushNotificationToUser,
 }));
 
 const evalScript = vi.fn();
@@ -157,6 +167,57 @@ describe("POST /v1/messages", () => {
         },
       },
     });
+  });
+  it("stop では通知の完了を待たずに返し、通知は実行コンテキストで続ける", async () => {
+    vi.spyOn(LlmClient.prototype, "generateText").mockResolvedValue(
+      "少し区切れました。"
+    );
+    mocks.insertMessage.mockResolvedValue({
+      id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
+      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+      type: "stop",
+      content: "少し区切れました。",
+      objective: null,
+      purpose: null,
+      behavior: "supporter",
+      durationSec: 600,
+      elapsedSec: 300,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    let finishNotification: () => void = () => undefined;
+    mocks.sendPushNotificationToUser.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishNotification = resolve;
+      })
+    );
+    const executionContext = createExecutionContext();
+
+    const response = await app.request(
+      "/v1/messages",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+          type: "stop",
+          behavior: "supporter",
+          durationSec: 600,
+          elapsedSec: 300,
+        }),
+      },
+      env,
+      executionContext
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.sendPushNotificationToUser).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-1",
+      { title: "Focory", body: "少し区切れました。" }
+    );
+    finishNotification();
+    await waitOnExecutionContext(executionContext);
   });
   it("未認証なら共通ハンドラーが 401 を返す", async () => {
     session = null;

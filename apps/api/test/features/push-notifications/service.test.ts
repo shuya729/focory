@@ -113,4 +113,37 @@ describe("sendPushNotificationToUser", () => {
     ).resolves.toBeUndefined();
     expect(logError).toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      "token の取得",
+      () => mocks.findPushTokensByUserId.mockRejectedValue(new Error("db")),
+    ],
+    [
+      "無効な token の削除",
+      () => mocks.deletePushToken.mockRejectedValue(new Error("db")),
+    ],
+  ])("%sに失敗しても記録して正常終了する", async (_, arrangeFailure) => {
+    const logError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    arrangeFailure();
+    const send = vi
+      .fn()
+      .mockResolvedValue([
+        { status: "error", details: { error: "DeviceNotRegistered" } },
+      ]);
+
+    await expect(
+      sendPushNotificationToUser(
+        { db, pushClient: { send } },
+        "user-1",
+        NOTIFICATION
+      )
+    ).resolves.toBeUndefined();
+    expect(logError).toHaveBeenCalledWith(
+      "Push notification delivery failed",
+      expect.objectContaining({ cause: expect.any(Error) })
+    );
+  });
 });

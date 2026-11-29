@@ -31,6 +31,7 @@ const createDependencies = (generatedText: string) => ({
   db,
   pushClient,
   llmClient: { generateText: vi.fn().mockResolvedValue(generatedText) },
+  waitUntil: vi.fn(),
 });
 
 describe("createMessage", () => {
@@ -63,16 +64,22 @@ describe("createMessage", () => {
     expect(result).toEqual({ content, type: "finish" });
   });
 
-  it("stop メッセージなら保存後に push 通知を送る", async () => {
+  it("stop メッセージなら保存後に push 通知を waitUntil に渡す", async () => {
     const content = "少し区切れました。次は5分だけでも戻ってみましょう。";
+    const notification = Promise.resolve();
     mocks.insertMessage.mockResolvedValue({ content });
+    mocks.sendPushNotificationToUser.mockReturnValue(notification);
+    const dependencies = createDependencies(content);
 
-    await createMessage(createDependencies(content), "user-1", INPUT);
+    await createMessage(dependencies, "user-1", INPUT);
 
     expect(mocks.sendPushNotificationToUser).toHaveBeenCalledWith(
       { db, pushClient },
       "user-1",
       { title: "Focory", body: content }
+    );
+    expect(dependencies.waitUntil).toHaveBeenCalledExactlyOnceWith(
+      notification
     );
   });
 
@@ -109,14 +116,14 @@ describe("createMessage", () => {
     expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
   });
 
-  it("通知の失敗は保存後でも呼び出し元へ伝播させる", async () => {
-    const cause = new Error("Expo push notification is not configured");
+  it("通知の完了を待たずに保存したメッセージを返す", async () => {
     mocks.insertMessage.mockResolvedValue({ content: "生成したメッセージ" });
-    mocks.sendPushNotificationToUser.mockRejectedValue(cause);
+    mocks.sendPushNotificationToUser.mockReturnValue(
+      new Promise(() => undefined)
+    );
 
     await expect(
       createMessage(createDependencies("生成したメッセージ"), "user-1", INPUT)
-    ).rejects.toBe(cause);
-    expect(mocks.insertMessage).toHaveBeenCalledTimes(1);
+    ).resolves.toEqual({ content: "生成したメッセージ" });
   });
 });

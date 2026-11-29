@@ -18,45 +18,42 @@ export interface PushNotificationDependencies {
   pushClient: Pick<ExpoPushClient, "send">;
 }
 
+// 通知は付随的な処理なので、失敗してもログに残すだけにする
 export async function sendPushNotificationToUser(
   { db, pushClient }: PushNotificationDependencies,
   userId: string,
   notification: PushNotification
 ) {
-  const tokens = (await findPushTokensByUserId(db, userId)).map(
-    ({ token }) => token
-  );
-  if (tokens.length === 0) {
-    return;
-  }
-
-  let tickets: Awaited<ReturnType<ExpoPushClient["send"]>>;
   try {
-    tickets = await pushClient.send(
+    const tokens = (await findPushTokensByUserId(db, userId)).map(
+      ({ token }) => token
+    );
+    if (tokens.length === 0) {
+      return;
+    }
+    const tickets = await pushClient.send(
       tokens.map((to) => ({ to, ...notification }))
     );
+    await Promise.all(
+      tickets.map(async (ticket, index) => {
+        const token = tokens[index];
+        if (ticket.status === "ok" || !token) {
+          return;
+        }
+        if (ticket.details?.error === DEVICE_NOT_REGISTERED_ERROR) {
+          await deletePushToken(db, token);
+        }
+        console.error("Expo push notification failed", {
+          errorCode: ticket.details?.error,
+          message: ticket.message,
+          token:
+            token.length <= MASKED_TOKEN_MIN_LENGTH
+              ? token
+              : `${token.slice(0, 8)}...${token.slice(-4)}`,
+        });
+      })
+    );
   } catch (cause) {
-    console.error("Expo push notification request failed", { cause });
-    return;
+    console.error("Push notification delivery failed", { cause });
   }
-
-  await Promise.all(
-    tickets.map(async (ticket, index) => {
-      const token = tokens[index];
-      if (ticket.status === "ok" || !token) {
-        return;
-      }
-      if (ticket.details?.error === DEVICE_NOT_REGISTERED_ERROR) {
-        await deletePushToken(db, token);
-      }
-      console.error("Expo push notification failed", {
-        errorCode: ticket.details?.error,
-        message: ticket.message,
-        token:
-          token.length <= MASKED_TOKEN_MIN_LENGTH
-            ? token
-            : `${token.slice(0, 8)}...${token.slice(-4)}`,
-      });
-    })
-  );
 }
