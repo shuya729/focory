@@ -1,21 +1,39 @@
 export type TimerMessageType = "start" | "stop" | "restart" | "finish";
 
-export interface TimerState {
-  currentArchiveId: string | null;
-  currentTimerId: string | null;
-  durationSeconds: number;
-  /** epoch ms */
-  endsAt: number | null;
-  isRunning: boolean;
-  isTransitioning: boolean;
-  remainingSeconds: number;
-}
+export type TimerState =
+  | { status: "restoring" }
+  | { status: "idle"; durationSeconds: number }
+  | {
+      status: "paused";
+      durationSeconds: number;
+      remainingSeconds: number;
+      timerId: string;
+    }
+  | {
+      status: "running";
+      archiveId: string;
+      durationSeconds: number;
+      /** epoch ms */
+      endsAt: number;
+      hasFinishFailed: boolean;
+      remainingSeconds: number;
+      timerId: string;
+    }
+  | { status: "finished"; durationSeconds: number; timerId: string };
 
-export interface RestoredTimerState {
-  currentTimerId: string | null;
-  durationSeconds: number;
-  remainingSeconds: number;
-}
+export type TimerAction =
+  | {
+      type: "restored";
+      preferredDurationSeconds: number;
+      timer: StoredTimer | null;
+    }
+  | { type: "started"; archiveId: string; now: number; timerId: string }
+  | { type: "ticked"; now: number }
+  | { type: "paused"; now: number }
+  | { type: "finished" }
+  | { type: "finishFailed" }
+  | { type: "reset"; durationSeconds: number; timerId: string | null }
+  | { type: "durationChanged"; durationSeconds: number };
 
 export interface TimerMessageState {
   hasMessage: boolean;
@@ -64,9 +82,4 @@ export interface TimerRepository {
   restartSession(timerId: string, restartedAt: Date): { archiveId: string };
   finishSession(input: FinishTimerSessionInput): void;
   resetTimer(input: ResetTimerInput): void;
-}
-
-export interface TimerTransition {
-  state: TimerState;
-  message: Omit<RequestTimerMessageInput, "isMessageFailureFeedbackEnabled">;
 }

@@ -13,19 +13,19 @@ import { formatTimerClock } from "@/utils/timer-utils";
 
 function TimerCard() {
   const router = useRouter();
-  const {
-    isFinished,
-    isReady,
-    pauseTimer,
-    resetTimer,
-    startOrResumeTimer,
-    timerState,
-  } = useTimer();
-  const { durationSeconds, isRunning, isTransitioning, remainingSeconds } =
-    timerState;
+  const { pauseTimer, resetTimer, startOrResumeTimer, timerState } = useTimer();
+  const isTimerActionDisabled = timerState.status === "restoring";
+  const isRunning = timerState.status === "running";
+  const isFinished = timerState.status === "finished";
+  const isStartDisabled =
+    timerState.status === "restoring" || timerState.durationSeconds === 0;
+  let remainingSeconds = 0;
+  if (timerState.status === "running" || timerState.status === "paused") {
+    remainingSeconds = timerState.remainingSeconds;
+  } else if (timerState.status === "idle") {
+    remainingSeconds = timerState.durationSeconds;
+  }
   const formattedRemainingTime = formatTimerClock(remainingSeconds);
-  const isTimerActionDisabled = !isReady || isTransitioning;
-  const isStartDisabled = isTimerActionDisabled || durationSeconds === 0;
 
   const handleOpenTimerPicker = () => {
     router.push("/timer-picker-modal");

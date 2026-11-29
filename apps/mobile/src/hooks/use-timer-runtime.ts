@@ -1,25 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { TIMER_TICK_INTERVAL_MS } from "@/constants/timer-constants";
+import { timerRepository } from "@/repositories/timer-repository";
+import { timerReducer } from "@/services/timer-reducer";
 import type {
+  StoredTimer,
+  TimerAction,
   TimerMessageState,
   TimerState,
-  TimerTransition,
 } from "@/types/timer";
-import {
-  calculateElapsedSeconds,
-  calculateRemainingSeconds,
-  createIdleTimerState,
-  restoreTimerState,
-} from "@/utils/timer-utils";
-import { useTimerPersistence } from "./data/use-timer-persistence";
+import { calculateElapsedSeconds } from "@/utils/timer-utils";
+import { showErrorToast } from "@/utils/toast-utils";
 import { useTimerPreferenceData } from "./data/use-timer-preference-data";
 import { useTimerLifecycle } from "./use-timer-lifecycle";
 import { useTimerMessage } from "./use-timer-message";
 
 export interface TimerSnapshot {
-  elapsedSeconds: number;
-  isFinished: boolean;
-  isReady: boolean;
   timerMessageState: TimerMessageState;
   timerState: TimerState;
 }
@@ -37,232 +32,209 @@ export interface TimerPreference {
   ) => void;
 }
 
+const readLatestTimer = (): StoredTimer | null => {
+  try {
+    return timerRepository.findLatestTimer() ?? null;
+  } catch {
+    showErrorToast("タイマー状態の読み込みに失敗しました");
+    return null;
+  }
+};
+
 export function useTimerRuntime() {
-  const { latest, start, pause, finish, reset } = useTimerPersistence();
   const { query: durationQuery, save: saveDuration } = useTimerPreferenceData();
-  const hasRestored = useRef(false);
-  const failedFinishArchiveId = useRef<string | null>(null);
   const { clearTimerMessage, queueTimerMessageUpdate, timerMessageState } =
     useTimerMessage();
-  const [timerState, setTimerState] = useState(() => createIdleTimerState(0));
+  const [timerState, dispatchToReducer] = useReducer(timerReducer, {
+    status: "restoring",
+  });
   const timerStateRef = useRef(timerState);
   const preferredDurationSeconds = durationQuery.data ?? 0;
-  const [isReady, setIsReady] = useState(false);
 
-  const replaceTimerState = useCallback((state: TimerState) => {
-    timerStateRef.current = state;
-    setTimerState(state);
+  const dispatch = useCallback((action: TimerAction) => {
+    timerStateRef.current = timerReducer(timerStateRef.current, action);
+    dispatchToReducer(action);
   }, []);
-  const updateTimerState = useCallback(
-    (update: (state: TimerState) => TimerState) => {
-      replaceTimerState(update(timerStateRef.current));
-    },
-    [replaceTimerState]
-  );
-  const applyTransition = useCallback(
-    (transition: TimerTransition, isMessageFailureFeedbackEnabled = true) => {
-      replaceTimerState(transition.state);
-      queueTimerMessageUpdate({
-        ...transition.message,
-        isMessageFailureFeedbackEnabled,
-      });
-    },
-    [queueTimerMessageUpdate, replaceTimerState]
-  );
 
   useEffect(() => {
-    if (hasRestored.current || durationQuery.isPending || latest.isPending) {
+    if (timerState.status !== "restoring" || durationQuery.isPending) {
       return;
     }
-    hasRestored.current = true;
-    const restored = restoreTimerState(
-      latest.data ?? null,
-      preferredDurationSeconds
-    );
-    const duration = restored.currentTimerId
-      ? restored.durationSeconds
-      : preferredDurationSeconds;
-    replaceTimerState({
-      ...createIdleTimerState(duration),
-      currentTimerId: restored.currentTimerId,
-      remainingSeconds: restored.currentTimerId
-        ? restored.remainingSeconds
-        : duration,
-    });
-    setIsReady(true);
-    if (restored.currentTimerId && duration !== preferredDurationSeconds) {
-      saveDuration.mutate(duration);
+    const timer = readLatestTimer();
+    dispatch({ type: "restored", timer, preferredDurationSeconds });
+    const restored = timerStateRef.current;
+    if (
+      restored.status === "paused" &&
+      restored.durationSeconds !== preferredDurationSeconds
+    ) {
+      saveDuration.mutate(restored.durationSeconds);
     }
   }, [
+    dispatch,
     durationQuery.isPending,
-    latest.isPending,
-    latest.data,
     preferredDurationSeconds,
-    replaceTimerState,
     saveDuration.mutate,
+    timerState.status,
   ]);
 
   useEffect(() => {
-    if (!timerState.isRunning) {
+    if (timerState.status !== "running") {
       return;
     }
     const interval = setInterval(
-      () =>
-        updateTimerState((state) => {
-          if (!state.isRunning || state.endsAt === null) {
-            return state;
-          }
-          const remainingSeconds = calculateRemainingSeconds(
-            state.endsAt,
-            Date.now()
-          );
-          return remainingSeconds === state.remainingSeconds
-            ? state
-            : { ...state, remainingSeconds };
-        }),
+      () => dispatch({ type: "ticked", now: Date.now() }),
       TIMER_TICK_INTERVAL_MS
     );
-    return () => {
-      clearInterval(interval);
-    };
-  }, [timerState.isRunning, updateTimerState]);
+    return () => clearInterval(interval);
+  }, [dispatch, timerState.status]);
+
+  const startOrResumeTimer = useCallback(() => {
+    const state = timerStateRef.current;
+    if (
+      (state.status !== "idle" && state.status !== "paused") ||
+      state.durationSeconds === 0
+    ) {
+      return;
+    }
+    const now = Date.now();
+    try {
+      const session =
+        state.status === "paused"
+          ? {
+              timerId: state.timerId,
+              ...timerRepository.restartSession(state.timerId, new Date(now)),
+            }
+          : timerRepository.startSession(state.durationSeconds, new Date(now));
+      dispatch({ type: "started", now, ...session });
+    } catch {
+      showErrorToast("タイマーの開始に失敗しました");
+      return;
+    }
+    const started = timerStateRef.current;
+    if (started.status !== "running") {
+      return;
+    }
+    queueTimerMessageUpdate({
+      timerId: started.timerId,
+      type: state.status === "paused" ? "restart" : "start",
+      durationSeconds: started.durationSeconds,
+      elapsedSeconds: calculateElapsedSeconds(
+        started.durationSeconds,
+        started.remainingSeconds
+      ),
+    });
+  }, [dispatch, queueTimerMessageUpdate]);
 
   const pauseTimer = useCallback(
     (isMessageFailureFeedbackEnabled = true) => {
       const state = timerStateRef.current;
-      if (state.isTransitioning || !state.isRunning) {
+      if (state.status !== "running") {
         return;
       }
-      updateTimerState((current) => ({
-        ...current,
-        isRunning: false,
-        isTransitioning: true,
-      }));
-      pause.mutate(state, {
-        onSuccess: (transition) => {
-          if (transition) {
-            applyTransition(transition, isMessageFailureFeedbackEnabled);
-          } else {
-            replaceTimerState(state);
-          }
-        },
-        onError: () => replaceTimerState(state),
-        onSettled: () =>
-          updateTimerState((current) => ({
-            ...current,
-            isTransitioning: false,
-          })),
+      const now = Date.now();
+      const paused = timerReducer(state, { type: "paused", now });
+      if (paused.status !== "paused") {
+        return;
+      }
+      const elapsedSeconds = calculateElapsedSeconds(
+        paused.durationSeconds,
+        paused.remainingSeconds
+      );
+      try {
+        timerRepository.pauseSession({
+          timerId: state.timerId,
+          archiveId: state.archiveId,
+          elapsedSeconds,
+          pausedAt: new Date(now),
+        });
+      } catch {
+        showErrorToast("タイマーの一時停止に失敗しました");
+        return;
+      }
+      dispatch({ type: "paused", now });
+      queueTimerMessageUpdate({
+        timerId: state.timerId,
+        type: "stop",
+        durationSeconds: state.durationSeconds,
+        elapsedSeconds,
+        isMessageFailureFeedbackEnabled,
       });
     },
-    [applyTransition, replaceTimerState, updateTimerState, pause.mutate]
+    [dispatch, queueTimerMessageUpdate]
   );
 
-  const startOrResumeTimer = useCallback(() => {
-    const state = timerStateRef.current;
-    if (state.isTransitioning) {
-      return;
-    }
-    updateTimerState((current) => ({ ...current, isTransitioning: true }));
-    start.mutate(state, {
-      onSuccess: (transition) => {
-        if (transition) {
-          applyTransition(transition);
-        }
-      },
-      onSettled: () =>
-        updateTimerState((current) => ({ ...current, isTransitioning: false })),
-    });
-  }, [applyTransition, updateTimerState, start.mutate]);
-
   useEffect(() => {
-    if (!timerState.isRunning || timerState.remainingSeconds !== 0) {
-      return;
-    }
-    const state = timerStateRef.current;
+    const state = timerState;
     if (
-      state.isTransitioning ||
-      !state.isRunning ||
+      state.status !== "running" ||
       state.remainingSeconds !== 0 ||
-      !state.currentTimerId ||
-      !state.currentArchiveId ||
-      failedFinishArchiveId.current === state.currentArchiveId
+      state.hasFinishFailed
     ) {
       return;
     }
-    updateTimerState((current) => ({
-      ...current,
-      isRunning: false,
-      isTransitioning: true,
-    }));
-    finish.mutate(state, {
-      onSuccess: (transition) => {
-        if (transition) {
-          applyTransition(transition);
-        }
-      },
-      onError: () => {
-        failedFinishArchiveId.current = state.currentArchiveId;
-        replaceTimerState(state);
-      },
-      onSettled: () =>
-        updateTimerState((current) => ({ ...current, isTransitioning: false })),
+    try {
+      // 完了処理が遅れても記録が増えないよう、予定終了時刻で記録する
+      timerRepository.finishSession({
+        timerId: state.timerId,
+        archiveId: state.archiveId,
+        durationSeconds: state.durationSeconds,
+        finishedAt: new Date(state.endsAt),
+      });
+    } catch {
+      showErrorToast("タイマーの完了処理に失敗しました");
+      dispatch({ type: "finishFailed" });
+      return;
+    }
+    dispatch({ type: "finished" });
+    queueTimerMessageUpdate({
+      timerId: state.timerId,
+      type: "finish",
+      durationSeconds: state.durationSeconds,
+      elapsedSeconds: state.durationSeconds,
     });
-  }, [
-    timerState.isRunning,
-    timerState.remainingSeconds,
-    finish.mutate,
-    applyTransition,
-    replaceTimerState,
-    updateTimerState,
-  ]);
+  }, [dispatch, queueTimerMessageUpdate, timerState]);
 
-  useTimerLifecycle(timerState.isRunning, pauseTimer);
+  useTimerLifecycle(timerState.status === "running", pauseTimer);
 
   const resetTimer = useCallback(() => {
     const state = timerStateRef.current;
-    if (!isReady || state.isTransitioning || state.isRunning) {
+    if (state.status === "restoring" || state.status === "running") {
       return;
     }
-    updateTimerState((current) => ({ ...current, isTransitioning: true }));
-    reset.mutate(
-      { state, durationSeconds: preferredDurationSeconds },
-      {
-        onSuccess: (nextState) => {
-          if (nextState) {
-            replaceTimerState(nextState);
-            clearTimerMessage();
-          }
-        },
-        onSettled: () =>
-          updateTimerState((current) => ({
-            ...current,
-            isTransitioning: false,
-          })),
+    const timerId =
+      state.status === "idle" ? (readLatestTimer()?.id ?? null) : state.timerId;
+    try {
+      if (timerId) {
+        timerRepository.resetTimer({
+          timerId,
+          durationSeconds: preferredDurationSeconds,
+        });
       }
-    );
-  }, [
-    isReady,
-    preferredDurationSeconds,
-    replaceTimerState,
-    updateTimerState,
-    reset.mutate,
-    clearTimerMessage,
-  ]);
+    } catch {
+      showErrorToast("タイマーのリセットに失敗しました");
+      return;
+    }
+    dispatch({
+      type: "reset",
+      durationSeconds: preferredDurationSeconds,
+      timerId,
+    });
+    clearTimerMessage();
+  }, [clearTimerMessage, dispatch, preferredDurationSeconds]);
 
   const saveTimerDuration = useCallback(
     (durationSeconds: number, options: { onSuccess: () => void }) => {
       saveDuration.mutate(durationSeconds, {
         onSuccess: (duration) => {
-          const state = timerStateRef.current;
-          if (!(state.isRunning || state.isTransitioning)) {
+          if (timerStateRef.current.status !== "running") {
             clearTimerMessage();
-            replaceTimerState(createIdleTimerState(duration));
+            dispatch({ type: "durationChanged", durationSeconds: duration });
           }
           options.onSuccess();
         },
       });
     },
-    [clearTimerMessage, replaceTimerState, saveDuration.mutate]
+    [clearTimerMessage, dispatch, saveDuration.mutate]
   );
 
   const actions = useMemo(
@@ -277,23 +249,9 @@ export function useTimerRuntime() {
     }),
     [preferredDurationSeconds, saveTimerDuration, saveDuration.isPending]
   );
-  const elapsedSeconds = calculateElapsedSeconds(
-    timerState.durationSeconds,
-    timerState.remainingSeconds
-  );
-  const isFinished =
-    timerState.currentTimerId !== null &&
-    !timerState.isRunning &&
-    timerState.remainingSeconds === 0;
   const snapshot = useMemo(
-    () => ({
-      elapsedSeconds,
-      isFinished,
-      isReady,
-      timerMessageState,
-      timerState,
-    }),
-    [elapsedSeconds, isFinished, isReady, timerMessageState, timerState]
+    () => ({ timerMessageState, timerState }),
+    [timerMessageState, timerState]
   );
   return { actions, preference, snapshot };
 }
