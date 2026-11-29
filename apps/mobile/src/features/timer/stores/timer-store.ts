@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { useSettingsStore } from "@/features/settings/stores/settings-store";
 import { useTimerMessageStore } from "@/features/timer/stores/timer-message-store";
+import { useTimerPreferencesStore } from "@/features/timer/stores/timer-preferences-store";
 import { timerReducer } from "@/features/timer/stores/timer-reducer";
 import { timerRepository } from "@/features/timer/timer-repository";
 import type {
@@ -16,7 +16,7 @@ import { showErrorToast } from "@/lib/toast";
 
 interface TimerStore {
   timer: TimerState;
-  changeDuration: (durationSeconds: number) => boolean;
+  changeDuration: (durationSeconds: number) => void;
   pause: (options?: { isMessageFailureFeedbackEnabled?: boolean }) => void;
   reset: () => void;
   restore: () => void;
@@ -49,7 +49,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
   const dispatch = (action: TimerAction) =>
     set(({ timer }) => ({ timer: timerReducer(timer, action) }));
   const messages = () => useTimerMessageStore.getState();
-  const settings = () => useSettingsStore.getState();
+  const preferences = () => useTimerPreferencesStore.getState();
 
   const finish = () => {
     const { timer } = get();
@@ -84,7 +84,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       if (get().timer.status !== "restoring") {
         return;
       }
-      const preferredDurationSeconds = settings().timerDurationSeconds;
+      const preferredDurationSeconds = preferences().durationSeconds;
       dispatch({
         type: "restored",
         timer: readLatestTimer(),
@@ -95,7 +95,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
         timer.status === "paused" &&
         timer.durationSeconds !== preferredDurationSeconds
       ) {
-        settings().save("timerDurationSeconds", timer.durationSeconds);
+        preferences().setDurationSeconds(timer.durationSeconds);
       }
     },
     start: () => {
@@ -190,7 +190,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       if (timer.status === "restoring" || timer.status === "running") {
         return;
       }
-      const durationSeconds = settings().timerDurationSeconds;
+      const durationSeconds = preferences().durationSeconds;
       const timerId =
         timer.status === "idle"
           ? (readLatestTimer()?.id ?? null)
@@ -208,17 +208,14 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
     },
     changeDuration: (durationSeconds) => {
       const duration = clampTimerDurationSeconds(durationSeconds);
-      if (
-        duration === 0 ||
-        !settings().save("timerDurationSeconds", duration)
-      ) {
-        return false;
+      if (duration === 0) {
+        return;
       }
+      preferences().setDurationSeconds(duration);
       if (get().timer.status !== "running") {
         messages().clear();
         dispatch({ type: "durationChanged", durationSeconds: duration });
       }
-      return true;
     },
   };
 });

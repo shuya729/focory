@@ -23,7 +23,6 @@ beforeEach(() => {
     behavior: "supporter",
     objective: "目的",
     purpose: "理由",
-    timerDurationSeconds: 600,
     save: mocks.save,
   });
 });
