@@ -28,7 +28,7 @@ src/
 │   └── <feature>/
 │       ├── components/   # 画面と機能専用の UI
 │       ├── hooks/        # 表示状態と端末ライフサイクル
-│       ├── stores/       # Zustand ストア（状態と操作）
+│       ├── stores/       # Zustand ストア（状態と操作。保存が必要なものは persist）
 │       ├── *-repository.ts # SQLite へのアクセス
 │       ├── constants.ts / types.ts / utils.ts
 ├── components/           # 機能をまたいで使う UI（ui は rn-reusables）
@@ -39,7 +39,7 @@ src/
     ├── api/              # OpenAPI 型 + openapi-fetch
     ├── auth/             # Better Auth (Expo)
     ├── db/               # Drizzle ORM + expo-sqlite（ローカル DB）
-    ├── kv/               # expo-sqlite/kv-store
+    ├── kv/               # Zustand persist 用のストレージ（expo-sqlite/kv-store）
     ├── notifications/    # Expo Notifications
     └── toast.ts          # sonner-native
 ```
