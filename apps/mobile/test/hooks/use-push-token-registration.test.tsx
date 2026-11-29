@@ -13,7 +13,7 @@ vi.mock("@/lib/notifications/client", () => ({
   getCurrentDevicePushToken: mocks.getToken,
 }));
 vi.mock("@/lib/api/client", () => ({ fetchClient: { POST: mocks.post } }));
-vi.mock("@/utils/toast-utils", () => ({ showErrorToast: mocks.toast }));
+vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
 beforeEach(() => {
   vi.resetAllMocks();

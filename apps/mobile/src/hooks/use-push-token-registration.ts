@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { fetchClient } from "@/lib/api/client";
 import { getCurrentDevicePushToken } from "@/lib/notifications/client";
-import { showErrorToast } from "@/utils/toast-utils";
+import { showErrorToast } from "@/lib/toast";
 
 export function usePushTokenRegistration() {
   const hasRequested = useRef(false);

@@ -23,27 +23,32 @@ Focory のモバイルアプリ本体です。React Native + Expo (SDK 58) + Exp
 
 ```text
 src/
-├── app/                  # 画面ルート（Expo Router）
-├── components/           # アプリ全体共通の UI（ui / layout / elements）
-├── hooks/                # 表示・業務状態と端末ライフサイクル
-│   └── data/             # Query / Mutation による取得・保存・通信
-├── contexts/             # アプリ全体共通 Provider
-├── constants/            # 共通定数
-├── types/                # 共通型
-├── utils/                # 純粋ユーティリティ
-├── services/             # ユースケース
-├── repositories/         # SQLite / KV の保存アダプター
+├── app/                  # 画面ルート（Expo Router）。features の画面を描画するだけ
+├── features/             # 機能ごとの実装（timer / archive / settings）
+│   └── <feature>/
+│       ├── components/   # 画面と機能専用の UI
+│       ├── hooks/        # 表示状態と端末ライフサイクル
+│       ├── stores/       # Zustand ストア（状態と操作。保存が必要なものは persist）
+│       ├── *-repository.ts # SQLite へのアクセス
+│       ├── constants.ts / types.ts / utils.ts
+├── components/           # 機能をまたいで使う UI（ui は rn-reusables）
+├── hooks/                # アプリ全体の初期化・通知登録
+├── constants/            # 機能をまたぐ定数
+├── utils/                # cn
 └── lib/                  # 外部依存接続点
-    ├── api/              # OpenAPI 型 + openapi-fetch / openapi-react-query
+    ├── api/              # OpenAPI 型 + openapi-fetch
     ├── auth/             # Better Auth (Expo)
     ├── db/               # Drizzle ORM + expo-sqlite（ローカル DB）
-    └── notifications/    # Expo Notifications
+    ├── kv/               # Zustand persist 用のストレージ（expo-sqlite/kv-store）
+    ├── notifications/    # Expo Notifications
+    └── toast.ts          # sonner-native
 ```
 
 ### 3. 主要ライブラリ
 
 - **UI**: NativeWind (Tailwind for RN) / `@rn-primitives/*` / `lucide-react-native` / `sonner-native`
-- **状態 / データ取得**: TanStack Query + openapi-react-query
+- **状態**: Zustand
+- **日付計算**: date-fns
 - **認証**: Better Auth (Expo) + expo-secure-store
 - **ローカル DB**: Drizzle ORM + expo-sqlite
 - **通知**: expo-notifications（離脱検知時の push 送信）

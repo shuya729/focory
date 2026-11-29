@@ -1,0 +1,45 @@
+import { SECONDS_PER_HOUR } from "@/constants/time";
+import type { DayCategory } from "@/features/archive/types";
+
+export const DAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
+export const INITIAL_ARCHIVE_MONTHS_COUNT = 3;
+export const ARCHIVE_MONTHS_INCREMENT = 3;
+
+export const NONE_DAY_CATEGORY: DayCategory = {
+  key: "none",
+  color: "bg-muted",
+  label: "0h",
+  maxSeconds: 0,
+};
+export const LOW_DAY_CATEGORY: DayCategory = {
+  key: "low",
+  color: "bg-popover",
+  label: "~2h",
+  maxSeconds: 2 * SECONDS_PER_HOUR,
+};
+export const MEDIUM_DAY_CATEGORY: DayCategory = {
+  key: "medium",
+  color: "bg-accent",
+  label: "~4h",
+  maxSeconds: 4 * SECONDS_PER_HOUR,
+};
+export const HIGH_DAY_CATEGORY: DayCategory = {
+  key: "high",
+  color: "bg-primary",
+  label: "~6h",
+  maxSeconds: 6 * SECONDS_PER_HOUR,
+};
+export const VERY_HIGH_DAY_CATEGORY: DayCategory = {
+  key: "very-high",
+  color: "bg-destructive",
+  label: "6h~",
+  maxSeconds: null,
+};
+
+export const DAY_CATEGORIES: DayCategory[] = [
+  NONE_DAY_CATEGORY,
+  LOW_DAY_CATEGORY,
+  MEDIUM_DAY_CATEGORY,
+  HIGH_DAY_CATEGORY,
+  VERY_HIGH_DAY_CATEGORY,
+];
