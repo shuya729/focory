@@ -46,13 +46,16 @@ const caseReducers: {
         };
   },
   started: (state, { archiveId, now, timerId }) => {
-    if (state.status !== "idle" && state.status !== "paused") {
+    if (
+      (state.status !== "idle" && state.status !== "paused") ||
+      state.durationSeconds === 0
+    ) {
       return state;
     }
-    const remainingSeconds =
-      state.status === "paused"
-        ? state.remainingSeconds
-        : state.durationSeconds;
+    const isResuming = state.status === "paused";
+    const remainingSeconds = isResuming
+      ? state.remainingSeconds
+      : state.durationSeconds;
     return {
       status: "running",
       archiveId,
@@ -60,7 +63,7 @@ const caseReducers: {
       endsAt: now + remainingSeconds * MILLISECONDS_PER_SECOND,
       hasFinishFailed: false,
       remainingSeconds,
-      timerId,
+      timerId: isResuming ? state.timerId : timerId,
     };
   },
   ticked: (state, { now }) => {
@@ -91,10 +94,11 @@ const caseReducers: {
       : state,
   finishFailed: (state) =>
     state.status === "running" ? { ...state, hasFinishFailed: true } : state,
-  reset: (state, { durationSeconds, timerId }) => {
+  reset: (state, { durationSeconds, latestTimerId }) => {
     if (state.status === "restoring" || state.status === "running") {
       return state;
     }
+    const timerId = state.status === "idle" ? latestTimerId : state.timerId;
     return timerId
       ? {
           status: "paused",

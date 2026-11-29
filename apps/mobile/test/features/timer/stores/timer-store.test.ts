@@ -18,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   clear: vi.fn(),
   toast: vi.fn(),
+  id: vi.fn(),
 }));
+vi.mock("uuid", () => ({ v7: mocks.id }));
 vi.mock("@/features/timer/timer-repository", () => ({
   timerRepository: {
     findLatestTimer: mocks.findLatestTimer,
@@ -55,11 +57,8 @@ beforeEach(() => {
   setDurationSetting(600);
   mocks.latestTimer = undefined;
   mocks.findLatestTimer.mockImplementation(() => mocks.latestTimer);
-  mocks.startSession.mockReturnValue({
-    timerId: "timer",
-    archiveId: "archive",
-  });
-  mocks.restartSession.mockReturnValue({ archiveId: "new-archive" });
+  // start は archiveId、timerId の順に ID を作る
+  mocks.id.mockReturnValueOnce("archive").mockReturnValueOnce("timer");
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -70,13 +69,14 @@ const restoreAndStart = () => {
   actions().start();
 };
 
-it("未完了のタイマーを一時停止状態で復元し、復元は一度だけ行う", () => {
+it("未完了のタイマーを一時停止状態で復元し、復元後の再実行では状態を変えない", () => {
   mocks.latestTimer = {
     id: "timer",
     durationSeconds: 600,
     elapsedSeconds: 200,
   };
   actions().restore();
+  mocks.latestTimer = undefined;
   actions().restore();
   expect(timer()).toEqual({
     status: "paused",
@@ -84,7 +84,6 @@ it("未完了のタイマーを一時停止状態で復元し、復元は一度�
     remainingSeconds: 400,
     timerId: "timer",
   });
-  expect(mocks.findLatestTimer).toHaveBeenCalledTimes(1);
 });
 it("復元したタイマーの時間が設定と違えば設定を保存する", () => {
   mocks.latestTimer = {
@@ -97,7 +96,12 @@ it("復元したタイマーの時間が設定と違えば設定を保存する"
 });
 it("開始すると記録を作り、start メッセージを要求する", () => {
   restoreAndStart();
-  expect(mocks.startSession).toHaveBeenCalledWith(600, NOW);
+  expect(mocks.startSession).toHaveBeenCalledWith({
+    timerId: "timer",
+    archiveId: "archive",
+    durationSeconds: 600,
+    startedAt: NOW,
+  });
   expect(timer()).toMatchObject({
     status: "running",
     endsAt: NOW.getTime() + 600_000,
@@ -123,10 +127,15 @@ it("一時停止中のタイマーを再開すると同じタイマーで restar
     elapsedSeconds: 200,
   };
   restoreAndStart();
-  expect(mocks.restartSession).toHaveBeenCalledWith("timer", NOW);
+  expect(mocks.restartSession).toHaveBeenCalledWith({
+    timerId: "timer",
+    archiveId: "archive",
+    restartedAt: NOW,
+  });
   expect(timer()).toMatchObject({
     status: "running",
-    archiveId: "new-archive",
+    timerId: "timer",
+    archiveId: "archive",
     remainingSeconds: 400,
   });
   expect(mocks.request).toHaveBeenCalledWith(

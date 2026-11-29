@@ -97,15 +97,26 @@ describe("開始と一時停止", () => {
       })
     ).toEqual({ ...running, endsAt: NOW + 600_000, remainingSeconds: 600 });
   });
-  it("一時停止中から再開すると残り時間で終了予定時刻を決める", () => {
+  it("一時停止中から再開すると同じタイマーの残り時間で終了予定時刻を決める", () => {
     expect(
       timerReducer(paused, {
         type: "started",
         archiveId: "archive",
         now: NOW,
-        timerId: "timer",
+        timerId: "new-timer",
       })
     ).toEqual(running);
+  });
+  it("時間が 0 秒なら開始しない", () => {
+    const zero: TimerState = { status: "idle", durationSeconds: 0 };
+    expect(
+      timerReducer(zero, {
+        type: "started",
+        archiveId: "archive",
+        now: NOW,
+        timerId: "timer",
+      })
+    ).toBe(zero);
   });
   it("一時停止時の残り時間は終了予定時刻と現在時刻から計算する", () => {
     expect(
@@ -159,7 +170,7 @@ describe("リセットと時間設定", () => {
       timerReducer(state, {
         type: "reset",
         durationSeconds: 900,
-        timerId: "timer",
+        latestTimerId: "other",
       })
     ).toEqual({
       status: "paused",
@@ -168,9 +179,27 @@ describe("リセットと時間設定", () => {
       timerId: "timer",
     });
   });
+  it("待機中のリセットは最新のタイマーを全時間に戻す", () => {
+    expect(
+      timerReducer(idle, {
+        type: "reset",
+        durationSeconds: 900,
+        latestTimerId: "latest",
+      })
+    ).toEqual({
+      status: "paused",
+      durationSeconds: 900,
+      remainingSeconds: 900,
+      timerId: "latest",
+    });
+  });
   it("リセット対象のタイマーがなければ待機状態にする", () => {
     expect(
-      timerReducer(idle, { type: "reset", durationSeconds: 900, timerId: null })
+      timerReducer(idle, {
+        type: "reset",
+        durationSeconds: 900,
+        latestTimerId: null,
+      })
     ).toEqual({ status: "idle", durationSeconds: 900 });
   });
   it("実行中はリセットも時間設定の変更も受け付けない", () => {
@@ -178,7 +207,7 @@ describe("リセットと時間設定", () => {
       timerReducer(running, {
         type: "reset",
         durationSeconds: 900,
-        timerId: "timer",
+        latestTimerId: "timer",
       })
     ).toBe(running);
     expect(
