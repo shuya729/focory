@@ -3,7 +3,7 @@
 // Runtime types generated with workerd@1.20260301.1 2025-12-17 nodejs_compat
 declare namespace Cloudflare {
 	interface GlobalProps {
-		mainModule: typeof import("./src/routes/route");
+		mainModule: typeof import("./src/index");
 	}
 	interface Env {
 		HYPERDRIVE: Hyperdrive;
@@ -19,7 +19,6 @@ declare namespace Cloudflare {
 		GCP_LOCATION: string;
 		LLM_MODEL_ID: string;
 		EXPO_PUSH_SEND_URL: string;
-		EXPO_PUSH_RECEIPTS_URL: string;
 	}
 }
 interface CloudflareBindings extends Cloudflare.Env {}
@@ -27,7 +26,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CORS_ORIGIN" | "DATABASE_URL" | "REDIS_URL" | "REDIS_TOKEN" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "TRUSTED_ORIGIN" | "GCP_PROJECT_ID" | "GCP_API_KEY" | "GCP_LOCATION" | "LLM_MODEL_ID" | "EXPO_PUSH_SEND_URL" | "EXPO_PUSH_RECEIPTS_URL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CORS_ORIGIN" | "DATABASE_URL" | "REDIS_URL" | "REDIS_TOKEN" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "TRUSTED_ORIGIN" | "GCP_PROJECT_ID" | "GCP_API_KEY" | "GCP_LOCATION" | "LLM_MODEL_ID" | "EXPO_PUSH_SEND_URL">> {}
 }
 
 // Begin runtime types

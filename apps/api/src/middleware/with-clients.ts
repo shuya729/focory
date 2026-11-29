@@ -1,25 +1,23 @@
 import { createMiddleware } from "hono/factory";
-import { type AuthClient, getAuth } from "../lib/auth/client";
-import { type DbClient, getDb } from "../lib/db/client";
-import { getRedis, type RedisClient } from "../lib/redis/client";
+import { type AuthClient, createAuth } from "../lib/auth/client";
+import { createDb, type DbClient } from "../lib/db/client";
+import { createRedis, type RedisClient } from "../lib/redis/client";
 
 export interface ClientsVariables {
-  ac: AuthClient;
-  dc: DbClient;
-  rc: RedisClient;
+  auth: AuthClient;
+  db: DbClient;
+  redis: RedisClient;
 }
 
-const withClients = createMiddleware<{
+export const withClients = createMiddleware<{
   Bindings: CloudflareBindings;
   Variables: ClientsVariables;
 }>(async (c, next) => {
-  const dc = getDb(c.env);
-  const rc = getRedis(c.env);
-  const ac = getAuth(dc, rc);
-  c.set("ac", ac);
-  c.set("dc", dc);
-  c.set("rc", rc);
+  const db = createDb(c.env);
+  const redis = createRedis(c.env);
+  const auth = createAuth(c.env, db, redis);
+  c.set("auth", auth);
+  c.set("db", db);
+  c.set("redis", redis);
   await next();
 });
-
-export default withClients;
