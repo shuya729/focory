@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { DrizzlePushTokensRepository } from "../../../src/features/push-tokens/repository";
+import { upsertPushToken } from "../../../src/features/push-tokens/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { pushTokens } from "../../../src/lib/db/schema";
 
-describe("DrizzlePushTokensRepository", () => {
+describe("upsertPushToken", () => {
   it("token の upsert を実行する", async () => {
     const storedPushToken = {
       token: "ExponentPushToken[abc123]",
       userId: "user-1",
-      createdAt: new Date("2026-01-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     };
-    const returning = vi.fn().mockResolvedValue([storedPushToken]);
+    const returning = vi
+      .fn()
+      .mockResolvedValue([{ token: storedPushToken.token }]);
     const onConflictDoUpdate = vi.fn().mockReturnValue({
       returning,
     });
@@ -21,11 +21,8 @@ describe("DrizzlePushTokensRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new DrizzlePushTokensRepository({
-      insert,
-    } as unknown as DbClient);
-
-    const result = await repository.upsert(
+    const result = await upsertPushToken(
+      { insert } as unknown as DbClient,
       storedPushToken.userId,
       storedPushToken.token
     );
@@ -38,6 +35,6 @@ describe("DrizzlePushTokensRepository", () => {
       })
     );
     expect(onConflictDoUpdate).toHaveBeenCalled();
-    expect(result).toEqual(storedPushToken);
+    expect(result).toEqual({ token: storedPushToken.token });
   });
 });

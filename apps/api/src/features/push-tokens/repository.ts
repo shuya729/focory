@@ -1,68 +1,31 @@
 import { eq } from "drizzle-orm/pg-core/expressions";
-import type { DbClient } from "../../lib/db/client";
+import { type DbClient, takeFirstRow } from "../../lib/db/client";
 import { pushTokens } from "../../lib/db/schema";
 
-import type { PushTokensRepository, StoredPushToken } from "./types";
+export async function upsertPushToken(
+  db: DbClient,
+  userId: string,
+  token: string
+) {
+  const updatedAt = new Date();
+  const rows = await db
+    .insert(pushTokens)
+    .values({ token, userId, updatedAt })
+    .onConflictDoUpdate({
+      target: pushTokens.token,
+      set: { userId, updatedAt },
+    })
+    .returning({ token: pushTokens.token });
+  return takeFirstRow(rows);
+}
 
-export class DrizzlePushTokensRepository implements PushTokensRepository {
-  private readonly db: DbClient;
+export function findPushTokensByUserId(db: DbClient, userId: string) {
+  return db
+    .select({ token: pushTokens.token })
+    .from(pushTokens)
+    .where(eq(pushTokens.userId, userId));
+}
 
-  constructor(db: DbClient) {
-    this.db = db;
-  }
-
-  async upsert(
-    userId: string,
-    token: string
-  ): Promise<StoredPushToken | undefined> {
-    const updatedAt = new Date();
-    const rows = await this.db
-      .insert(pushTokens)
-      .values({
-        token,
-        userId,
-        updatedAt,
-      })
-      .onConflictDoUpdate({
-        target: pushTokens.token,
-        set: {
-          userId,
-          updatedAt,
-        },
-      })
-      .returning({
-        token: pushTokens.token,
-        userId: pushTokens.userId,
-        createdAt: pushTokens.createdAt,
-        updatedAt: pushTokens.updatedAt,
-      });
-
-    return rows[0];
-  }
-
-  async findByUserId(userId: string): Promise<StoredPushToken[]> {
-    return await this.db
-      .select({
-        token: pushTokens.token,
-        userId: pushTokens.userId,
-        createdAt: pushTokens.createdAt,
-        updatedAt: pushTokens.updatedAt,
-      })
-      .from(pushTokens)
-      .where(eq(pushTokens.userId, userId));
-  }
-
-  async deleteByToken(token: string): Promise<StoredPushToken | undefined> {
-    const rows = await this.db
-      .delete(pushTokens)
-      .where(eq(pushTokens.token, token))
-      .returning({
-        token: pushTokens.token,
-        userId: pushTokens.userId,
-        createdAt: pushTokens.createdAt,
-        updatedAt: pushTokens.updatedAt,
-      });
-
-    return rows[0];
-  }
+export async function deletePushToken(db: DbClient, token: string) {
+  await db.delete(pushTokens).where(eq(pushTokens.token, token));
 }

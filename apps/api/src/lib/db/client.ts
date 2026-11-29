@@ -10,3 +10,10 @@ export const createDb = (env: CloudflareBindings) => {
 };
 
 export type DbClient = ReturnType<typeof createDb>;
+
+export const takeFirstRow = <Row>([row]: Row[]): Row => {
+  if (!row) {
+    throw new Error("Expected the query to return a row");
+  }
+  return row;
+};

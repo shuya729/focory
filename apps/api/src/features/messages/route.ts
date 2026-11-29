@@ -8,12 +8,9 @@ import requireAuth, {
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponseSchema } from "../../schemas/error";
-import { PushNotificationsService } from "../push-notifications/service";
-import { DrizzlePushTokensRepository } from "../push-tokens/repository";
 import { MESSAGE_RATE_LIMIT } from "./constants";
-import { DrizzleMessagesRepository } from "./repository";
 import { postMessageJsonSchema, postMessageResponseSchema } from "./schemas";
-import { MessagesService } from "./service";
+import { createMessage } from "./service";
 
 const app = new Hono<{
   Bindings: CloudflareBindings;
@@ -77,23 +74,20 @@ const app = new Hono<{
   validateRequest("json", postMessageJsonSchema),
   createRateLimit(MESSAGE_RATE_LIMIT),
   async (c) => {
-    const db = c.get("db");
-    const userId = c.get("userId");
-    const json = c.req.valid("json");
-    const service = new MessagesService({
-      repository: new DrizzleMessagesRepository(db),
-      textGenerator: new LlmClient({
-        apiKey: c.env.GCP_API_KEY,
-        location: c.env.GCP_LOCATION,
-        projectId: c.env.GCP_PROJECT_ID,
-        modelId: c.env.LLM_MODEL_ID,
-      }),
-      pushNotifier: new PushNotificationsService({
-        tokenStore: new DrizzlePushTokensRepository(db),
-        pushSender: new ExpoPushClient({ sendUrl: c.env.EXPO_PUSH_SEND_URL }),
-      }),
-    });
-    const message = await service.createMessage(userId, json);
+    const message = await createMessage(
+      {
+        db: c.get("db"),
+        llmClient: new LlmClient({
+          apiKey: c.env.GCP_API_KEY,
+          location: c.env.GCP_LOCATION,
+          projectId: c.env.GCP_PROJECT_ID,
+          modelId: c.env.LLM_MODEL_ID,
+        }),
+        pushClient: new ExpoPushClient({ sendUrl: c.env.EXPO_PUSH_SEND_URL }),
+      },
+      c.get("userId"),
+      c.req.valid("json")
+    );
     return c.json({
       data: {
         message: {

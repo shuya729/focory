@@ -5,12 +5,11 @@ import requireAuth, {
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponseSchema } from "../../schemas/error";
-import { DrizzlePushTokensRepository } from "./repository";
+import { upsertPushToken } from "./repository";
 import {
   postPushTokenJsonSchema,
   postPushTokenResponseSchema,
 } from "./schemas";
-import { PushTokensService } from "./service";
 
 const app = new Hono<{
   Variables: RequireAuthVariables;
@@ -58,12 +57,12 @@ const app = new Hono<{
   requireAuth,
   validateRequest("json", postPushTokenJsonSchema),
   async (c) => {
-    const db = c.get("db");
-    const userId = c.get("userId");
-    const json = c.req.valid("json");
-    const service = new PushTokensService(new DrizzlePushTokensRepository(db));
-    const pushToken = await service.savePushToken(userId, json);
-    return c.json({ data: { pushToken: { token: pushToken.token } } });
+    const pushToken = await upsertPushToken(
+      c.get("db"),
+      c.get("userId"),
+      c.req.valid("json").token
+    );
+    return c.json({ data: { pushToken } });
   }
 );
 
