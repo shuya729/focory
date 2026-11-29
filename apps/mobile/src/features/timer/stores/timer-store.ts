@@ -1,13 +1,10 @@
+import { v7 } from "uuid";
 import { create } from "zustand";
-import { useSettingsStore } from "@/features/settings/stores/settings-store";
 import { useTimerMessageStore } from "@/features/timer/stores/timer-message-store";
+import { useTimerPreferencesStore } from "@/features/timer/stores/timer-preferences-store";
 import { timerReducer } from "@/features/timer/stores/timer-reducer";
 import { timerRepository } from "@/features/timer/timer-repository";
-import type {
-  StoredTimer,
-  TimerAction,
-  TimerState,
-} from "@/features/timer/types";
+import type { StoredTimer, TimerState } from "@/features/timer/types";
 import {
   calculateElapsedSeconds,
   clampTimerDurationSeconds,
@@ -16,7 +13,7 @@ import { showErrorToast } from "@/lib/toast";
 
 interface TimerStore {
   timer: TimerState;
-  changeDuration: (durationSeconds: number) => boolean;
+  changeDuration: (durationSeconds: number) => void;
   pause: (options?: { isMessageFailureFeedbackEnabled?: boolean }) => void;
   reset: () => void;
   restore: () => void;
@@ -46,118 +43,118 @@ const readLatestTimer = (): StoredTimer | null => {
 };
 
 export const useTimerStore = create<TimerStore>()((set, get) => {
-  const dispatch = (action: TimerAction) =>
-    set(({ timer }) => ({ timer: timerReducer(timer, action) }));
   const messages = () => useTimerMessageStore.getState();
-  const settings = () => useSettingsStore.getState();
+  const preferences = () => useTimerPreferencesStore.getState();
 
-  const finish = () => {
-    const { timer } = get();
-    if (timer.status !== "running") {
-      return;
-    }
+  const finish = (running: Extract<TimerState, { status: "running" }>) => {
+    const next = timerReducer(running, { type: "finished" });
     try {
       // 完了処理が遅れても記録が増えないよう、予定終了時刻で記録する
       timerRepository.finishSession({
-        timerId: timer.timerId,
-        archiveId: timer.archiveId,
-        durationSeconds: timer.durationSeconds,
-        finishedAt: new Date(timer.endsAt),
+        timerId: running.timerId,
+        archiveId: running.archiveId,
+        durationSeconds: running.durationSeconds,
+        finishedAt: new Date(running.endsAt),
       });
     } catch {
       showErrorToast("タイマーの完了処理に失敗しました");
-      dispatch({ type: "finishFailed" });
+      set({ timer: timerReducer(running, { type: "finishFailed" }) });
       return;
     }
-    dispatch({ type: "finished" });
+    set({ timer: next });
     messages().request({
-      timerId: timer.timerId,
+      timerId: running.timerId,
       type: "finish",
-      durationSeconds: timer.durationSeconds,
-      elapsedSeconds: timer.durationSeconds,
+      durationSeconds: running.durationSeconds,
+      elapsedSeconds: running.durationSeconds,
     });
   };
 
   return {
     timer: { status: "restoring" },
     restore: () => {
-      if (get().timer.status !== "restoring") {
-        return;
-      }
-      const preferredDurationSeconds = settings().timerDurationSeconds;
-      dispatch({
+      const previous = get().timer;
+      const preferredDurationSeconds = preferences().durationSeconds;
+      const next = timerReducer(previous, {
         type: "restored",
         timer: readLatestTimer(),
         preferredDurationSeconds,
       });
-      const { timer } = get();
+      if (next === previous) {
+        return;
+      }
+      set({ timer: next });
       if (
-        timer.status === "paused" &&
-        timer.durationSeconds !== preferredDurationSeconds
+        next.status === "paused" &&
+        next.durationSeconds !== preferredDurationSeconds
       ) {
-        settings().save("timerDurationSeconds", timer.durationSeconds);
+        preferences().setDurationSeconds(next.durationSeconds);
       }
     },
     start: () => {
       const previous = get().timer;
-      if (
-        (previous.status !== "idle" && previous.status !== "paused") ||
-        previous.durationSeconds === 0
-      ) {
+      const now = Date.now();
+      const next = timerReducer(previous, {
+        type: "started",
+        archiveId: v7(),
+        now,
+        timerId: v7(),
+      });
+      // reducer が遷移を拒否したかの判定。status の比較は型の絞り込みのため
+      if (next === previous || next.status !== "running") {
         return;
       }
-      const now = Date.now();
+      const isResuming = previous.status === "paused";
       try {
-        const session =
-          previous.status === "paused"
-            ? {
-                timerId: previous.timerId,
-                ...timerRepository.restartSession(
-                  previous.timerId,
-                  new Date(now)
-                ),
-              }
-            : timerRepository.startSession(
-                previous.durationSeconds,
-                new Date(now)
-              );
-        dispatch({ type: "started", now, ...session });
+        if (isResuming) {
+          timerRepository.restartSession({
+            timerId: next.timerId,
+            archiveId: next.archiveId,
+            restartedAt: new Date(now),
+          });
+        } else {
+          timerRepository.startSession({
+            timerId: next.timerId,
+            archiveId: next.archiveId,
+            durationSeconds: next.durationSeconds,
+            startedAt: new Date(now),
+          });
+        }
       } catch {
         showErrorToast("タイマーの開始に失敗しました");
         return;
       }
-      const { timer } = get();
-      if (timer.status !== "running") {
-        return;
-      }
+      set({ timer: next });
       messages().request({
-        timerId: timer.timerId,
-        type: previous.status === "paused" ? "restart" : "start",
-        durationSeconds: timer.durationSeconds,
+        timerId: next.timerId,
+        type: isResuming ? "restart" : "start",
+        durationSeconds: next.durationSeconds,
         elapsedSeconds: calculateElapsedSeconds(
-          timer.durationSeconds,
-          timer.remainingSeconds
+          next.durationSeconds,
+          next.remainingSeconds
         ),
       });
     },
     pause: ({ isMessageFailureFeedbackEnabled = true } = {}) => {
-      const running = get().timer;
-      if (running.status !== "running") {
-        return;
-      }
+      const previous = get().timer;
       const now = Date.now();
-      const paused = timerReducer(running, { type: "paused", now });
-      if (paused.status !== "paused") {
+      const next = timerReducer(previous, { type: "paused", now });
+      // reducer が遷移を拒否したかの判定。status の比較は型の絞り込みのため
+      if (
+        next === previous ||
+        next.status !== "paused" ||
+        previous.status !== "running"
+      ) {
         return;
       }
       const elapsedSeconds = calculateElapsedSeconds(
-        paused.durationSeconds,
-        paused.remainingSeconds
+        next.durationSeconds,
+        next.remainingSeconds
       );
       try {
         timerRepository.pauseSession({
-          timerId: running.timerId,
-          archiveId: running.archiveId,
+          timerId: next.timerId,
+          archiveId: previous.archiveId,
           elapsedSeconds,
           pausedAt: new Date(now),
         });
@@ -165,60 +162,72 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
         showErrorToast("タイマーの一時停止に失敗しました");
         return;
       }
-      set({ timer: paused });
+      set({ timer: next });
       messages().request({
-        timerId: running.timerId,
+        timerId: next.timerId,
         type: "stop",
-        durationSeconds: running.durationSeconds,
+        durationSeconds: next.durationSeconds,
         elapsedSeconds,
         isMessageFailureFeedbackEnabled,
       });
     },
     tick: (now) => {
-      dispatch({ type: "ticked", now });
-      const { timer } = get();
+      const previous = get().timer;
+      const next = timerReducer(previous, { type: "ticked", now });
+      if (next === previous) {
+        return;
+      }
+      set({ timer: next });
       if (
-        timer.status === "running" &&
-        timer.remainingSeconds === 0 &&
-        !timer.hasFinishFailed
+        next.status === "running" &&
+        next.remainingSeconds === 0 &&
+        !next.hasFinishFailed
       ) {
-        finish();
+        finish(next);
       }
     },
     reset: () => {
-      const { timer } = get();
-      if (timer.status === "restoring" || timer.status === "running") {
+      const previous = get().timer;
+      const durationSeconds = preferences().durationSeconds;
+      const next = timerReducer(previous, {
+        type: "reset",
+        durationSeconds,
+        latestTimerId:
+          previous.status === "idle" ? (readLatestTimer()?.id ?? null) : null,
+      });
+      if (next === previous) {
         return;
       }
-      const durationSeconds = settings().timerDurationSeconds;
-      const timerId =
-        timer.status === "idle"
-          ? (readLatestTimer()?.id ?? null)
-          : timer.timerId;
       try {
-        if (timerId) {
-          timerRepository.resetTimer({ timerId, durationSeconds });
+        if (next.status === "paused") {
+          timerRepository.resetTimer({
+            timerId: next.timerId,
+            durationSeconds,
+          });
         }
       } catch {
         showErrorToast("タイマーのリセットに失敗しました");
         return;
       }
-      dispatch({ type: "reset", durationSeconds, timerId });
+      set({ timer: next });
       messages().clear();
     },
     changeDuration: (durationSeconds) => {
       const duration = clampTimerDurationSeconds(durationSeconds);
-      if (
-        duration === 0 ||
-        !settings().save("timerDurationSeconds", duration)
-      ) {
-        return false;
+      if (duration === 0) {
+        return;
       }
-      if (get().timer.status !== "running") {
-        messages().clear();
-        dispatch({ type: "durationChanged", durationSeconds: duration });
+      preferences().setDurationSeconds(duration);
+      const previous = get().timer;
+      const next = timerReducer(previous, {
+        type: "durationChanged",
+        durationSeconds: duration,
+      });
+      if (next === previous) {
+        return;
       }
-      return true;
+      set({ timer: next });
+      messages().clear();
     },
   };
 });

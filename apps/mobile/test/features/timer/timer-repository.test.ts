@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   where: vi.fn(),
   run: vi.fn(),
   transaction: vi.fn(),
-  id: vi.fn(),
 }));
 vi.mock("@/lib/db/client", () => ({
   db: {
@@ -27,7 +26,6 @@ vi.mock("@/lib/db/client", () => ({
     transaction: mocks.transaction,
   },
 }));
-vi.mock("uuid", () => ({ v7: mocks.id }));
 vi.mock("drizzle-orm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("drizzle-orm")>()),
   eq: (column: unknown, value: unknown) => ({ column, value }),
@@ -75,7 +73,6 @@ beforeEach(() => {
       return transactionResult;
     }
   );
-  mocks.id.mockReturnValueOnce("timer").mockReturnValueOnce("archive");
 });
 it("最新タイマーを1件だけ同期取得する", () => {
   const stored = { id: "timer", durationSeconds: 600, elapsedSeconds: 200 };
@@ -86,8 +83,12 @@ it("最新タイマーを1件だけ同期取得する", () => {
   expect(mocks.get).toHaveBeenCalledTimes(1);
 });
 it("開始時にタイマーと記録を同じ同期トランザクション内に作る", () => {
-  const result = timerRepository.startSession(600, NOW);
-  expect(result).toEqual({ timerId: "timer", archiveId: "archive" });
+  timerRepository.startSession({
+    timerId: "timer",
+    archiveId: "archive",
+    durationSeconds: 600,
+    startedAt: NOW,
+  });
   expect(mocks.transaction).toHaveBeenCalledTimes(1);
   expect(transactionResult).not.toBeInstanceOf(Promise);
   expect(mocks.txInsert.mock.calls).toEqual([[timers], [archives]]);
@@ -140,9 +141,10 @@ it.each([
   expect(mocks.run).toHaveBeenCalledTimes(2);
 });
 it("再開は既存タイマーの新しい記録だけを作る", () => {
-  mocks.id.mockReset().mockReturnValue("new-archive");
-  expect(timerRepository.restartSession("timer", NOW)).toEqual({
+  timerRepository.restartSession({
+    timerId: "timer",
     archiveId: "new-archive",
+    restartedAt: NOW,
   });
   expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(archives);
   expect(mocks.values).toHaveBeenCalledWith(
@@ -173,7 +175,14 @@ it("2件目の書き込みの失敗をトランザクションの呼び出し元
     .mockImplementationOnce(() => {
       throw new Error("Write failed");
     });
-  expect(() => timerRepository.startSession(600, NOW)).toThrow("Write failed");
+  expect(() =>
+    timerRepository.startSession({
+      timerId: "timer",
+      archiveId: "archive",
+      durationSeconds: 600,
+      startedAt: NOW,
+    })
+  ).toThrow("Write failed");
   expect(mocks.transaction).toHaveBeenCalledTimes(1);
 });
 it("リセットの書き込み失敗を伝播する", () => {

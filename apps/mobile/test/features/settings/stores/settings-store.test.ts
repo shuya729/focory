@@ -1,86 +1,69 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import {
-  SETTINGS_BEHAVIOR_KEY,
-  SETTINGS_OBJECTIVE_KEY,
-  SETTINGS_PURPOSE_KEY,
-  TIMER_DURATION_SECONDS_KEY,
-} from "@/lib/kv/keys";
 
-const mocks = vi.hoisted(() => ({
-  stored: new Map<string, string>(),
-  get: vi.fn(),
-  set: vi.fn(),
-  toast: vi.fn(),
-}));
-vi.mock("@/lib/kv/client", () => ({
-  getKVItem: mocks.get,
-  setKVItem: mocks.set,
-}));
+const SETTINGS_KEY = "focory:settings";
+const mocks = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
+const importStorage = async () =>
+  (await import("expo-sqlite/kv-store")).default;
 const importStore = async () =>
   (await import("@/features/settings/stores/settings-store")).useSettingsStore;
 
 beforeEach(() => {
   vi.resetModules();
-  vi.resetAllMocks();
-  mocks.stored = new Map();
-  mocks.get.mockImplementation((key: string) => mocks.stored.get(key) ?? null);
 });
 
-it("保存済みの設定を既存のキーから読み込む", async () => {
-  mocks.stored = new Map([
-    [SETTINGS_OBJECTIVE_KEY, "目的"],
-    [SETTINGS_PURPOSE_KEY, "理由"],
-    [SETTINGS_BEHAVIOR_KEY, "rival"],
-    [TIMER_DURATION_SECONDS_KEY, "900"],
-  ]);
+it("保存済みの設定をストア作成時に読み込む", async () => {
+  const storage = await importStorage();
+  storage.setItemSync(
+    SETTINGS_KEY,
+    JSON.stringify({
+      state: { behavior: "rival", objective: "目的", purpose: "理由" },
+      version: 0,
+    })
+  );
   const store = await importStore();
   expect(store.getState()).toMatchObject({
+    behavior: "rival",
     objective: "目的",
     purpose: "理由",
-    behavior: "rival",
-    timerDurationSeconds: 900,
   });
 });
-it("保存値がない・不正なら既定値にする", async () => {
-  mocks.stored = new Map([
-    [SETTINGS_BEHAVIOR_KEY, "unknown"],
-    [TIMER_DURATION_SECONDS_KEY, "abc"],
-  ]);
+it("保存値がなければ既定値で始める", async () => {
   const store = await importStore();
   expect(store.getState()).toMatchObject({
+    behavior: "supporter",
     objective: "",
     purpose: "",
-    behavior: "supporter",
-    timerDurationSeconds: 0,
   });
 });
+it("保存すると状態を更新し、ストレージにも書き込む", async () => {
+  const storage = await importStorage();
+  const store = await importStore();
+  store.getState().save("objective", "新目的");
+  expect(store.getState().objective).toBe("新目的");
+  expect(JSON.parse(storage.getItemSync(SETTINGS_KEY) ?? "{}")).toMatchObject({
+    state: { objective: "新目的" },
+  });
+});
+it("書き込みに失敗しても状態は更新し、失敗を通知する", async () => {
+  const storage = await importStorage();
+  vi.spyOn(storage, "setItemSync").mockImplementation(() => {
+    throw new Error("Write failed");
+  });
+  const store = await importStore();
+  store.getState().save("purpose", "理由");
+  expect(store.getState().purpose).toBe("理由");
+  expect(mocks.toast).toHaveBeenCalledWith("データの保存に失敗しました");
+});
 it("読み込みに失敗したら既定値で始めて通知する", async () => {
-  mocks.get.mockImplementation(() => {
+  const storage = await importStorage();
+  vi.spyOn(storage, "getItemSync").mockImplementation(() => {
     throw new Error("Read failed");
   });
   const store = await importStore();
   expect(store.getState().objective).toBe("");
-  expect(mocks.toast).toHaveBeenCalledWith("設定の読み込みに失敗しました");
-});
-it("保存すると対応するキーに書き込み、状態を更新する", async () => {
-  const store = await importStore();
-  expect(store.getState().save("objective", "新目的")).toBe(true);
-  expect(store.getState().save("timerDurationSeconds", 600)).toBe(true);
-  expect(mocks.set).toHaveBeenCalledWith(SETTINGS_OBJECTIVE_KEY, "新目的");
-  expect(mocks.set).toHaveBeenCalledWith(TIMER_DURATION_SECONDS_KEY, "600");
-  expect(store.getState()).toMatchObject({
-    objective: "新目的",
-    timerDurationSeconds: 600,
-  });
-});
-it("保存に失敗したら状態を変えずに通知する", async () => {
-  const store = await importStore();
-  mocks.set.mockImplementation(() => {
-    throw new Error("Write failed");
-  });
-  expect(store.getState().save("purpose", "理由")).toBe(false);
-  expect(store.getState().purpose).toBe("");
-  expect(mocks.toast).toHaveBeenCalledWith("設定の保存に失敗しました");
+  expect(mocks.toast).toHaveBeenCalledWith(
+    "保存データの読み込みに失敗しました"
+  );
 });

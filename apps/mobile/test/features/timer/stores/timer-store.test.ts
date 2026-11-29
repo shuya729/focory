@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useSettingsStore } from "@/features/settings/stores/settings-store";
+import { useTimerPreferencesStore } from "@/features/timer/stores/timer-preferences-store";
 import {
   selectDisplaySeconds,
   useTimerStore,
@@ -18,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   clear: vi.fn(),
   toast: vi.fn(),
+  id: vi.fn(),
 }));
+vi.mock("uuid", () => ({ v7: mocks.id }));
 vi.mock("@/features/timer/timer-repository", () => ({
   timerRepository: {
     findLatestTimer: mocks.findLatestTimer,
@@ -28,11 +30,6 @@ vi.mock("@/features/timer/timer-repository", () => ({
     finishSession: mocks.finishSession,
     resetTimer: mocks.resetTimer,
   },
-}));
-vi.mock("@/lib/kv/client", () => ({
-  getKVItem: () => null,
-  setKVItem: vi.fn(),
-  removeKVItem: vi.fn(),
 }));
 vi.mock("@/features/timer/stores/timer-message-store", () => ({
   useTimerMessageStore: {
@@ -47,22 +44,21 @@ const fail = () => {
 };
 const timer = () => useTimerStore.getState().timer;
 const actions = () => useTimerStore.getState();
-const setDurationSetting = (timerDurationSeconds: number) =>
-  useSettingsStore.setState({ timerDurationSeconds, save: mocks.save });
+const setDurationSetting = (durationSeconds: number) =>
+  useTimerPreferencesStore.setState({
+    durationSeconds,
+    setDurationSeconds: mocks.save,
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ now: NOW });
   useTimerStore.setState({ timer: { status: "restoring" } });
   setDurationSetting(600);
-  mocks.save.mockReturnValue(true);
   mocks.latestTimer = undefined;
   mocks.findLatestTimer.mockImplementation(() => mocks.latestTimer);
-  mocks.startSession.mockReturnValue({
-    timerId: "timer",
-    archiveId: "archive",
-  });
-  mocks.restartSession.mockReturnValue({ archiveId: "new-archive" });
+  // start は archiveId、timerId の順に ID を作る
+  mocks.id.mockReturnValueOnce("archive").mockReturnValueOnce("timer");
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -73,13 +69,14 @@ const restoreAndStart = () => {
   actions().start();
 };
 
-it("未完了のタイマーを一時停止状態で復元し、復元は一度だけ行う", () => {
+it("未完了のタイマーを一時停止状態で復元し、復元後の再実行では状態を変えない", () => {
   mocks.latestTimer = {
     id: "timer",
     durationSeconds: 600,
     elapsedSeconds: 200,
   };
   actions().restore();
+  mocks.latestTimer = undefined;
   actions().restore();
   expect(timer()).toEqual({
     status: "paused",
@@ -87,7 +84,6 @@ it("未完了のタイマーを一時停止状態で復元し、復元は一度�
     remainingSeconds: 400,
     timerId: "timer",
   });
-  expect(mocks.findLatestTimer).toHaveBeenCalledTimes(1);
 });
 it("復元したタイマーの時間が設定と違えば設定を保存する", () => {
   mocks.latestTimer = {
@@ -96,11 +92,16 @@ it("復元したタイマーの時間が設定と違えば設定を保存する"
     elapsedSeconds: 300,
   };
   actions().restore();
-  expect(mocks.save).toHaveBeenCalledWith("timerDurationSeconds", 900);
+  expect(mocks.save).toHaveBeenCalledWith(900);
 });
 it("開始すると記録を作り、start メッセージを要求する", () => {
   restoreAndStart();
-  expect(mocks.startSession).toHaveBeenCalledWith(600, NOW);
+  expect(mocks.startSession).toHaveBeenCalledWith({
+    timerId: "timer",
+    archiveId: "archive",
+    durationSeconds: 600,
+    startedAt: NOW,
+  });
   expect(timer()).toMatchObject({
     status: "running",
     endsAt: NOW.getTime() + 600_000,
@@ -126,10 +127,15 @@ it("一時停止中のタイマーを再開すると同じタイマーで restar
     elapsedSeconds: 200,
   };
   restoreAndStart();
-  expect(mocks.restartSession).toHaveBeenCalledWith("timer", NOW);
+  expect(mocks.restartSession).toHaveBeenCalledWith({
+    timerId: "timer",
+    archiveId: "archive",
+    restartedAt: NOW,
+  });
   expect(timer()).toMatchObject({
     status: "running",
-    archiveId: "new-archive",
+    timerId: "timer",
+    archiveId: "archive",
     remainingSeconds: 400,
   });
   expect(mocks.request).toHaveBeenCalledWith(
@@ -236,21 +242,21 @@ it("リセットの保存に失敗したら表示とメッセージを維持す�
 });
 it("時間設定を変えると停止中の表示を更新してメッセージを消す", () => {
   actions().restore();
-  expect(actions().changeDuration(900)).toBe(true);
-  expect(mocks.save).toHaveBeenCalledWith("timerDurationSeconds", 900);
+  actions().changeDuration(900);
+  expect(mocks.save).toHaveBeenCalledWith(900);
   expect(timer()).toEqual({ status: "idle", durationSeconds: 900 });
   expect(mocks.clear).toHaveBeenCalledTimes(1);
 });
-it("0 秒や保存に失敗した時間設定は反映しない", () => {
+it("0 秒の時間設定は保存も反映もしない", () => {
   actions().restore();
-  expect(actions().changeDuration(0)).toBe(false);
-  mocks.save.mockReturnValue(false);
-  expect(actions().changeDuration(900)).toBe(false);
+  actions().changeDuration(0);
+  expect(mocks.save).not.toHaveBeenCalled();
   expect(timer()).toEqual({ status: "idle", durationSeconds: 600 });
 });
 it("実行中の時間設定変更は現在のタイマーを変更しない", () => {
   restoreAndStart();
-  expect(actions().changeDuration(900)).toBe(true);
+  actions().changeDuration(900);
+  expect(mocks.save).toHaveBeenCalledWith(900);
   expect(timer()).toMatchObject({ status: "running", durationSeconds: 600 });
   expect(mocks.clear).not.toHaveBeenCalled();
 });

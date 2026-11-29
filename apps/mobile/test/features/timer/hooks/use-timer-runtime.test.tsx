@@ -27,7 +27,6 @@ vi.mock("expo-keep-awake", () => ({
   activateKeepAwakeAsync: mocks.activate,
   deactivateKeepAwake: mocks.deactivate,
 }));
-vi.mock("@/lib/kv/client", () => ({ getKVItem: () => null }));
 vi.mock("@/features/timer/timer-repository", () => ({ timerRepository: {} }));
 vi.mock("@/features/timer/stores/timer-message-store", () => ({}));
 vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));

@@ -1,12 +1,11 @@
 import { desc, eq } from "drizzle-orm";
-import { v7 } from "uuid";
 import type { StoredTimer } from "@/features/timer/types";
 import { db } from "@/lib/db/client";
 import { archives, timers } from "@/lib/db/schema";
 
 interface TimerSession {
-  timerId: string;
   archiveId: string;
+  timerId: string;
 }
 
 export const timerRepository = {
@@ -22,10 +21,12 @@ export const timerRepository = {
       .limit(1)
       .get();
   },
-  startSession(durationSeconds: number, startedAt: Date): TimerSession {
-    const timerId = v7();
-    const archiveId = v7();
-
+  startSession({
+    archiveId,
+    durationSeconds,
+    startedAt,
+    timerId,
+  }: TimerSession & { durationSeconds: number; startedAt: Date }) {
     db.transaction((tx) => {
       tx.insert(timers)
         .values({
@@ -47,8 +48,6 @@ export const timerRepository = {
         })
         .run();
     });
-
-    return { archiveId, timerId };
   },
   pauseSession({
     archiveId,
@@ -73,9 +72,11 @@ export const timerRepository = {
         .run();
     });
   },
-  restartSession(timerId: string, restartedAt: Date) {
-    const archiveId = v7();
-
+  restartSession({
+    archiveId,
+    restartedAt,
+    timerId,
+  }: TimerSession & { restartedAt: Date }) {
     db.insert(archives)
       .values({
         createdAt: restartedAt,
@@ -86,8 +87,6 @@ export const timerRepository = {
         updatedAt: restartedAt,
       })
       .run();
-
-    return { archiveId };
   },
   finishSession({
     archiveId,
