@@ -24,16 +24,20 @@ apps/mobile
    │  │  ├─ index.tsx
    │  │  └─ [marketId].tsx
    │  └─ modal.tsx
+   ├─ features
+   │  └─ <feature>/
+   │     ├─ components/
+   │     ├─ hooks/
+   │     ├─ stores/
+   │     ├─ <feature>-repository.ts
+   │     ├─ constants.ts
+   │     ├─ types.ts
+   │     └─ utils.ts
    ├─ components
-   │  ├─ ui/
-   │  ├─ layout/
-   │  └─ elements/
+   │  └─ ui/
    ├─ hooks/
-   ├─ types/
-   ├─ contexts/
-   ├─ utils/
    ├─ constants/
-   ├─ schemas/
+   ├─ utils/
    └─ lib/
       ├─ api/
       ├─ auth/
@@ -45,7 +49,7 @@ apps/mobile
 
 * `src/app` 配下のファイルはすべてルートになる。`_layout` などの特別なファイル以外は、`_` を付けてもルートから除外されない
 * 画面専用の部品も含め、ルート以外のコードは `src/app` の外に置く
-* `src/{components,hooks,types,contexts,utils,constants,schemas}/**` は **画面から使う部品・ロジック**
+* `src/features/<feature>/**` は **機能ごとの画面・状態・ロジック**。`src/{components,hooks,constants,utils}/**` は機能をまたいで使うものだけを置く
 * `src/lib/**` は **外部依存との接続点**
 
   * API クライアント
@@ -61,13 +65,11 @@ apps/mobile
 
 依存は原則として次の方向のみ許可します。
 
-* `app/<route>` → `components|hooks|types|contexts|utils|constants|schemas|lib`
-* `components` → `components/elements|components/ui|types|utils|constants|lib`
-* `hooks|contexts` → `types|utils|constants|schemas|lib`
-* `schemas` → `types|constants|utils`
-* `services` → `types|utils|constants`（React・HTTP・DB・Expo の具体実装へ依存しない）
-* `repositories|lib` → 内部の型・操作契約と外部ライブラリ（UIへ依存しない）
-* `hooks|contexts` → `services|repositories|lib`（具体的な依存の組み立て、表示・ライフサイクル・通信の接続）
+* `app/<route>` → `features|components|hooks|lib`
+* `features/<feature>/components` → 同じ機能の `hooks|stores|constants|types|utils` と共通の `components|lib|utils`
+* `features/<feature>/hooks|stores` → 同じ機能の `*-repository|constants|types|utils` と `lib`
+* 機能間で import するときは、モジュール単位で循環させない
+* `*-repository|lib` → 外部ライブラリ（UIへ依存しない）
 * `utils` → UI 層へ依存しない
 
 **禁止例**
@@ -81,7 +83,7 @@ apps/mobile
 Expo Router のルール上、画面は `src/app` 配下のファイルで定義され、ルート `_layout.tsx` はトップレベルナビゲーションや初期化コードの置き場になります。認証が必要な導線は Protected Routes で制御でき、deep link で直接入ってきた場合にも保護が適用されます。さらに Typed Routes を有効にすると、`Link` の `href` やルート文字列に型が付きます。([Expo Documentation][1])
 
 * `index.tsx` / `[id].tsx` / `settings.tsx` などの画面ファイルは **合成（composition）** を主目的にする
-* ビジネスロジック・複雑な副作用・状態遷移は `hooks` / `lib` / `contexts` へ退避
+* 画面の実装・ビジネスロジック・状態遷移は `features/<feature>` へ置き、ルートファイルはその画面を描画するだけにする
 * 画面ファイルに「取得・整形・表示・副作用・イベント処理」を全部詰め込まない
 * `Link` / `router.push()` / `router.replace()` に渡すパスは極力型付きで扱う
 * ルート保護は画面ごとの `if (!session)` 分岐より、レイアウト境界でまとめて扱う

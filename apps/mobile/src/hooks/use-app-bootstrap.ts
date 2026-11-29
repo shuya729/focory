@@ -2,7 +2,6 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { db, migrations } from "@/lib/db/client";
-import { toApiError } from "@/utils/api-error-utils";
 
 export function useAppBootstrap(fontsLoaded: boolean) {
   const { error: migrationError, success: isDatabaseReady } = useMigrations(
@@ -42,7 +41,9 @@ export function useAppBootstrap(fontsLoaded: boolean) {
       },
       (error: unknown) => {
         if (isMounted) {
-          setAuthenticationError(toApiError(error, "認証に失敗しました。"));
+          setAuthenticationError(
+            error instanceof Error ? error : new Error("認証に失敗しました。")
+          );
         }
       }
     );
