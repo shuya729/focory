@@ -6,7 +6,7 @@ Focory のバックエンド API です。Cloudflare Workers + Hono で実装し
 
 ### 1. レイヤー分離（Route / Service / Repository / Schema）
 
-`src/routes/<domain>` は以下の責務分離を前提にしています。
+`src/features/<domain>` は以下の責務分離を前提にしています。
 
 - `route.ts`: ルーティング定義、認証・バリデーションの合成、HTTP入出力
 - `service.ts`: ユースケース実装（ビジネスロジック）、必須の依存注入
@@ -24,15 +24,15 @@ Request
   -> Response (typed by schemas.ts)
 ```
 
-service は Hono / Drizzle / 具体的な外部クライアントに依存せず、`types.ts` の契約だけを利用します。具体的な依存は route で組み立てます。Messages の Repository・LLM・通知サービスも route で明示的に組み立てます。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
+service は Hono / Drizzle / 具体的な外部クライアントに依存せず、`types.ts` の契約だけを利用します。具体的な依存は route で組み立てます。Messages の Repository・LLM クライアント・通知サービスも route で明示的に組み立てます。import の向きは `features -> lib` の一方向です。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
 
 ### 2. リクエストスコープ DI（withClients）
 
 `src/middleware/with-clients.ts` で外部クライアントを初期化し、Hono Context へ注入します。
 
-- `dc`: PostgreSQL (Drizzle)
-- `ac`: Better Auth
-- `rc`: Upstash Redis
+- `db`: PostgreSQL (Drizzle)
+- `auth`: Better Auth
+- `redis`: Upstash Redis
 
 これによりハンドラー側は「環境変数の読み取り」ではなく「依存の利用」に集中できます。
 
@@ -55,7 +55,7 @@ OpenAPI の更新は `pnpm -F api gen-openapi` を実行します。
 `src/middleware/handle-error.ts` を `app.onError(...)` に登録し、エラー形式を統一しています。
 
 - `HTTPException`: `{ "error": "<message>" }` + 指定ステータス
-- その他例外: `500 Internal server error`
+- その他例外: `500 Internal server error`（5xx は内部の文言を返さず、詳細はログにのみ残す）
 
 ### 6. レート制限
 
@@ -81,8 +81,9 @@ OpenAPI の更新は `pnpm -F api gen-openapi` を実行します。
 ```text
 apps/api
 ├── src
-│   ├── routes                  # ルーティング
-│   │   ├── <route>
+│   ├── index.ts                # エントリポイント（ルート集約）
+│   ├── features                # 機能モジュール
+│   │   ├── <domain>
 │   │   │   ├── route.ts        # ルーティング
 │   │   │   ├── service.ts      # サービス
 │   │   │   ├── repository.ts   # リポジトリ
@@ -90,9 +91,9 @@ apps/api
 │   │   │   ├── types.ts        # 型定義
 │   │   │   ├── utils.ts        # ユーティリティ
 │   │   │   ├── constants.ts    # 定数
-│   │   └── ...                 # その他のルーティング
+│   │   └── ...                 # その他の機能
 │   ├── middleware              # 認証・依存注入ミドルウェア
-│   ├── lib                     # DB/Auth/Redis/S3 クライアント
+│   ├── lib                     # DB/Auth/Redis/LLM/Expo Push クライアント
 │   ├── schemas                 # 共有スキーマ
 │   ├── types                   # 共有型
 │   ├── utils                   # 共有ユーティリティ
@@ -175,7 +176,6 @@ GCP_PROJECT_ID=your-gcp-project-id
 GCP_LOCATION=global
 LLM_MODEL_ID=gemini-2.5-flash-lite
 EXPO_PUSH_SEND_URL=https://exp.host/--/api/v2/push/send
-EXPO_PUSH_RECEIPTS_URL=https://exp.host/--/api/v2/push/getReceipts
 ```
 
 補足: Wrangler のローカル環境変数は `.dev.vars` と `.env` を同時には読み込みません。このプロジェクトでは Worker 用は `.dev.vars`、`drizzle-kit` 用は `.env` を使い分けます。
@@ -199,7 +199,6 @@ pnpm -F api exec wrangler secret put GCP_PROJECT_ID
 pnpm -F api exec wrangler secret put GCP_LOCATION
 pnpm -F api exec wrangler secret put LLM_MODEL_ID
 pnpm -F api exec wrangler secret put EXPO_PUSH_SEND_URL
-pnpm -F api exec wrangler secret put EXPO_PUSH_RECEIPTS_URL
 ```
 
 ### 5. マイグレーション適用
@@ -265,6 +264,6 @@ pnpm -F api gen-openapi
 3. `repository.ts` で契約に従い、データアクセスを実装
 4. `service.ts` で契約を注入し、ユースケースを実装
 5. `route.ts` で依存を組み立て、ミドルウェア・バリデーション・公開レスポンスを接続
-6. `src/routes/route.ts` に `app.route(...)` を追加
-7. `test/routes/<new-domain>/*.test.ts` を追加
+6. `src/index.ts` に `app.route(...)` を追加
+7. `test/features/<new-domain>/*.test.ts` を追加
 8. `pnpm -F api gen-openapi` で仕様更新

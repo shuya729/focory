@@ -1,0 +1,44 @@
+import type { PushNotification } from "../push-notifications/types";
+import type { BEHAVIOR_VALUES, MESSAGE_TYPE_VALUES } from "./constants";
+
+export type MessageType = (typeof MESSAGE_TYPE_VALUES)[number];
+export type BehaviorValue = (typeof BEHAVIOR_VALUES)[number];
+
+export interface CreateMessageInput {
+  timerId: string;
+  type: MessageType;
+  behavior: BehaviorValue;
+  objective: string | null;
+  purpose: string | null;
+  durationSec: number;
+  elapsedSec: number;
+}
+
+export interface CreateMessageValue extends CreateMessageInput {
+  userId: string;
+  content: string;
+}
+
+export interface StoredMessage extends Omit<CreateMessageValue, "userId"> {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface MessagesRepository {
+  create(value: CreateMessageValue): Promise<StoredMessage | undefined>;
+}
+
+export interface TextGenerator {
+  generateText(prompt: string): Promise<string>;
+}
+
+export interface UserPushNotifier {
+  sendToUser(userId: string, notification: PushNotification): Promise<void>;
+}
+
+export interface MessagesServiceDependencies {
+  repository: MessagesRepository;
+  textGenerator: TextGenerator;
+  pushNotifier: UserPushNotifier;
+}

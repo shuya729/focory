@@ -1,0 +1,66 @@
+import { SaveFailedError, TextGenerationError } from "../../errors";
+import { buildPrompt } from "./prompts";
+import type {
+  CreateMessageInput,
+  MessagesServiceDependencies,
+  StoredMessage,
+} from "./types";
+
+const LEADING_QUOTE_REGEX = /^["「『]/;
+const TRAILING_QUOTE_REGEX = /["」』]$/;
+const MESSAGE_NOTIFICATION_TITLE = "Focory";
+
+export class MessagesService {
+  private readonly dependencies: MessagesServiceDependencies;
+
+  constructor(dependencies: MessagesServiceDependencies) {
+    this.dependencies = dependencies;
+  }
+
+  async createMessage(
+    userId: string,
+    input: CreateMessageInput
+  ): Promise<StoredMessage> {
+    const generatedText = await this.dependencies.textGenerator.generateText(
+      buildPrompt({
+        type: input.type,
+        behavior: input.behavior,
+        objective: input.objective,
+        purpose: input.purpose,
+      })
+    );
+    const content = generatedText
+      .trim()
+      .replace(LEADING_QUOTE_REGEX, "")
+      .replace(TRAILING_QUOTE_REGEX, "")
+      .trim();
+    if (!content) {
+      throw new TextGenerationError("Failed to generate message", {
+        cause: new Error(
+          "Generated text did not include usable message content"
+        ),
+      });
+    }
+    const message = await this.dependencies.repository.create({
+      userId,
+      timerId: input.timerId,
+      type: input.type,
+      behavior: input.behavior,
+      content,
+      objective: input.objective,
+      purpose: input.purpose,
+      durationSec: input.durationSec,
+      elapsedSec: input.elapsedSec,
+    });
+    if (!message) {
+      throw new SaveFailedError("Failed to save message");
+    }
+    if (input.type === "stop") {
+      await this.dependencies.pushNotifier.sendToUser(userId, {
+        title: MESSAGE_NOTIFICATION_TITLE,
+        body: message.content,
+      });
+    }
+    return message;
+  }
+}

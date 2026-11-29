@@ -8,7 +8,7 @@ export interface OptionalAuthVariables extends ClientsVariables {
 const optionalAuth = createMiddleware<{
   Variables: OptionalAuthVariables;
 }>(async (c, next) => {
-  const session = await c.get("ac").api.getSession({
+  const session = await c.get("auth").api.getSession({
     headers: c.req.raw.headers,
   });
   c.set("userId", session?.user.id);
