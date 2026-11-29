@@ -114,20 +114,57 @@ describe("sendPushNotificationToUser", () => {
     expect(logError).toHaveBeenCalled();
   });
 
-  it.each([
-    [
-      "token の取得",
-      () => mocks.findPushTokensByUserId.mockRejectedValue(new Error("db")),
-    ],
-    [
-      "無効な token の削除",
-      () => mocks.deletePushToken.mockRejectedValue(new Error("db")),
-    ],
-  ])("%sに失敗しても記録して正常終了する", async (_, arrangeFailure) => {
+  it("Expo のエラー文はトークンを含むため記録しない", async () => {
     const logError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    arrangeFailure();
+    const send = vi.fn().mockResolvedValue([
+      {
+        status: "error",
+        message: `"${TOKEN}" is not a registered push notification recipient`,
+        details: { error: "MessageTooBig" },
+      },
+    ]);
+
+    await sendPushNotificationToUser(
+      { db, pushClient: { send } },
+      "user-1",
+      NOTIFICATION
+    );
+
+    expect(JSON.stringify(logError.mock.calls)).not.toContain(TOKEN);
+    expect(logError).toHaveBeenCalledWith(
+      "Expo push notification failed",
+      expect.objectContaining({ errorCode: "MessageTooBig" })
+    );
+  });
+
+  it.each([
+    {
+      operation: "token の取得",
+      message: "Failed to load push tokens",
+      arrangeFailure: (error: Error) =>
+        mocks.findPushTokensByUserId.mockRejectedValue(error),
+    },
+    {
+      operation: "無効な token の削除",
+      message: "Failed to delete unregistered push token",
+      arrangeFailure: (error: Error) =>
+        mocks.deletePushToken.mockRejectedValue(error),
+    },
+  ])("$operationに失敗したら、DB エラーの本文は記録せずエラーコードだけを記録して正常終了する", async ({
+    message,
+    arrangeFailure,
+  }) => {
+    const logError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    // drizzle のクエリエラーは本文に SQL の引数を含む
+    arrangeFailure(
+      new Error(`Failed query: delete ...\nparams: ${TOKEN}`, {
+        cause: Object.assign(new Error("connection lost"), { code: "08006" }),
+      })
+    );
     const send = vi
       .fn()
       .mockResolvedValue([
@@ -141,9 +178,7 @@ describe("sendPushNotificationToUser", () => {
         NOTIFICATION
       )
     ).resolves.toBeUndefined();
-    expect(logError).toHaveBeenCalledWith(
-      "Push notification delivery failed",
-      expect.objectContaining({ cause: expect.any(Error) })
-    );
+    expect(logError).toHaveBeenCalledWith(message, { code: "08006" });
+    expect(JSON.stringify(logError.mock.calls)).not.toContain(TOKEN);
   });
 });

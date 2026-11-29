@@ -45,8 +45,12 @@ export class ExpoPushClient {
     const result = (await response.json()) as ExpoPushSendResponse;
 
     if (!response.ok) {
+      // Expo のエラー文にはトークンが含まれることがあるため、状態とエラーコードだけを渡す
       throw new Error("Expo push request failed", {
-        cause: result.errors,
+        cause: {
+          status: response.status,
+          codes: result.errors?.map(({ code }) => code),
+        },
       });
     }
     if (result.data?.length !== messages.length) {

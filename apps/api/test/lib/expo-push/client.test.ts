@@ -49,13 +49,27 @@ describe("ExpoPushClient", () => {
     expect(result).toEqual(tickets);
   });
 
-  it("HTTP エラーなら送信失敗を投げる", async () => {
-    stubFetchResponse({ errors: [{ message: "upstream unavailable" }] }, 503);
+  it("HTTP エラーなら、トークンを含みうるエラー文を除いて状態とエラーコードだけを渡す", async () => {
+    stubFetchResponse(
+      {
+        errors: [
+          {
+            code: "PUSH_TOO_MANY_EXPERIENCE_IDS",
+            message: `${MESSAGE.to} belongs to another project`,
+          },
+        ],
+      },
+      400
+    );
     const client = new ExpoPushClient({ sendUrl: SEND_URL });
 
-    await expect(client.send([MESSAGE])).rejects.toThrow(
-      "Expo push request failed"
-    );
+    const error = await client.send([MESSAGE]).catch((caught) => caught);
+
+    expect(error).toEqual(new Error("Expo push request failed"));
+    expect(error.cause).toEqual({
+      status: 400,
+      codes: ["PUSH_TOO_MANY_EXPERIENCE_IDS"],
+    });
   });
 
   it("チケット数がメッセージ数と一致しなければ送信失敗を投げる", async () => {
