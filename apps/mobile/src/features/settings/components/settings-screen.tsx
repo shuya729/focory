@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
+import { openBrowserAsync } from "expo-web-browser";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
 import { Fragment, type ReactNode, useCallback } from "react";
 import {
@@ -22,22 +23,25 @@ import {
   BEHAVIOR_OPTIONS,
   SETTINGS_LINKS,
 } from "@/features/settings/constants";
-import { useSettings } from "@/features/settings/hooks/use-settings";
+import { useSettingDraft } from "@/features/settings/hooks/use-setting-draft";
+import { useSettingsStore } from "@/features/settings/stores/settings-store";
+import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/utils/cn";
 
 export function SettingsScreen() {
   const router = useRouter();
-  const {
-    handleChangeBehavior,
-    handleChangeObjective,
-    handleChangePurpose,
-    handleEndEditingObjective,
-    handleEndEditingPurpose,
-    objective,
-    openLink,
-    purpose,
-    selectedBehavior,
-  } = useSettings();
+  const objective = useSettingDraft("objective");
+  const purpose = useSettingDraft("purpose");
+  const selectedBehavior = useSettingsStore((state) => state.behavior);
+  const saveSetting = useSettingsStore((state) => state.save);
+
+  const handleOpenLink = async (url: string) => {
+    try {
+      await openBrowserAsync(url);
+    } catch {
+      showErrorToast("リンクを開けませんでした");
+    }
+  };
 
   // スワイプでタブを離れても onEndEditing で保存されるよう、キーボードを閉じる
   useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
@@ -70,22 +74,22 @@ export function SettingsScreen() {
               <FormSection label="目的">
                 <Input
                   className="rounded-xl border-border bg-card text-sm shadow-none placeholder:text-muted-foreground"
-                  onChangeText={handleChangeObjective}
-                  onEndEditing={handleEndEditingObjective}
+                  onChangeText={objective.setValue}
+                  onEndEditing={objective.save}
                   placeholder="集中したいことを入力"
                   underlineColorAndroid="transparent"
-                  value={objective}
+                  value={objective.value}
                 />
               </FormSection>
 
               <FormSection label="なぜ">
                 <Textarea
                   className="min-h-28 rounded-xl border-border bg-card text-sm leading-6 shadow-none placeholder:text-muted-foreground"
-                  onChangeText={handleChangePurpose}
-                  onEndEditing={handleEndEditingPurpose}
+                  onChangeText={purpose.setValue}
+                  onEndEditing={purpose.save}
                   placeholder="なぜそれをやりたいのか、理由を書いてみよう"
                   underlineColorAndroid="transparent"
-                  value={purpose}
+                  value={purpose.value}
                 />
               </FormSection>
 
@@ -98,7 +102,7 @@ export function SettingsScreen() {
                         key={behaviorOption.value}
                         label={behaviorOption.label}
                         onPress={() => {
-                          handleChangeBehavior(behaviorOption.value);
+                          saveSetting("behavior", behaviorOption.value);
                         }}
                       />
                     ))}
@@ -110,7 +114,7 @@ export function SettingsScreen() {
                         key={behaviorOption.value}
                         label={behaviorOption.label}
                         onPress={() => {
-                          handleChangeBehavior(behaviorOption.value);
+                          saveSetting("behavior", behaviorOption.value);
                         }}
                       />
                     ))}
@@ -126,7 +130,7 @@ export function SettingsScreen() {
                       <LinkRow
                         label={settingLink.label}
                         onPress={() => {
-                          openLink(settingLink.url);
+                          handleOpenLink(settingLink.url);
                         }}
                       />
                     </Fragment>
