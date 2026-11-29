@@ -14,10 +14,11 @@ const MESSAGE_NOTIFICATION_TITLE = "Focory";
 
 export interface MessageDependencies extends PushNotificationDependencies {
   llmClient: Pick<LlmClient, "generateText">;
+  waitUntil: (promise: Promise<unknown>) => void;
 }
 
 export async function createMessage(
-  { db, llmClient, pushClient }: MessageDependencies,
+  { db, llmClient, pushClient, waitUntil }: MessageDependencies,
   userId: string,
   input: CreateMessageInput
 ) {
@@ -41,10 +42,12 @@ export async function createMessage(
   }
   const message = await insertMessage(db, { ...input, userId, content });
   if (input.type === "stop") {
-    await sendPushNotificationToUser({ db, pushClient }, userId, {
-      title: MESSAGE_NOTIFICATION_TITLE,
-      body: message.content,
-    });
+    waitUntil(
+      sendPushNotificationToUser({ db, pushClient }, userId, {
+        title: MESSAGE_NOTIFICATION_TITLE,
+        body: message.content,
+      })
+    );
   }
   return message;
 }
