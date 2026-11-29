@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useSettingsStore } from "@/features/settings/stores/settings-store";
-import { useTimerStore } from "@/features/timer/stores/timer-store";
+import {
+  selectDisplaySeconds,
+  useTimerStore,
+} from "@/features/timer/stores/timer-store";
 import type { StoredTimer } from "@/features/timer/types";
 
 const mocks = vi.hoisted(() => ({
@@ -250,4 +253,21 @@ it("実行中の時間設定変更は現在のタイマーを変更しない", (
   expect(actions().changeDuration(900)).toBe(true);
   expect(timer()).toMatchObject({ status: "running", durationSeconds: 600 });
   expect(mocks.clear).not.toHaveBeenCalled();
+});
+it.each([
+  [{ status: "restoring" }, 0],
+  [{ status: "idle", durationSeconds: 600 }, 600],
+  [
+    {
+      status: "paused",
+      durationSeconds: 600,
+      remainingSeconds: 120,
+      timerId: "timer",
+    },
+    120,
+  ],
+  [{ status: "finished", durationSeconds: 600, timerId: "timer" }, 0],
+] as const)("表示する秒数は状態に応じて決まる (%o)", (timer, expected) => {
+  useTimerStore.setState({ timer });
+  expect(selectDisplaySeconds(useTimerStore.getState())).toBe(expected);
 });

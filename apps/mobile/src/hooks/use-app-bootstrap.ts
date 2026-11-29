@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { db, migrations } from "@/lib/db/client";
 
-export function useAppBootstrap(fontsLoaded: boolean) {
+export function useAppBootstrap() {
   const { error: migrationError, success: isDatabaseReady } = useMigrations(
     db,
     migrations
@@ -15,7 +15,7 @@ export function useAppBootstrap(fontsLoaded: boolean) {
   );
 
   useEffect(() => {
-    if (!(fontsLoaded && isDatabaseReady) || migrationError) {
+    if (!isDatabaseReady || migrationError) {
       return;
     }
     let isMounted = true;
@@ -50,11 +50,10 @@ export function useAppBootstrap(fontsLoaded: boolean) {
     return () => {
       isMounted = false;
     };
-  }, [fontsLoaded, isDatabaseReady, migrationError]);
+  }, [isDatabaseReady, migrationError]);
 
   return {
     error: migrationError ?? authenticationError,
-    isReady:
-      fontsLoaded && isDatabaseReady && !migrationError && isAuthenticated,
+    isReady: isDatabaseReady && !migrationError && isAuthenticated,
   };
 }

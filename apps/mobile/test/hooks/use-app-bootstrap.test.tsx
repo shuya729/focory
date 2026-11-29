@@ -30,19 +30,14 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-it("ProviderなしでフォントとDBを待ち、準備後に一度だけ認証する", async () => {
-  const { result, rerender } = renderHook(
-    ({ loaded }) => useAppBootstrap(loaded),
-    { initialProps: { loaded: false } }
-  );
-  expect(mocks.session).not.toHaveBeenCalled();
+it("ProviderなしでDBの準備を待ち、準備後に一度だけ認証する", async () => {
   mocks.migration.success = false;
-  rerender({ loaded: true });
+  const { result, rerender } = renderHook(() => useAppBootstrap());
   expect(mocks.session).not.toHaveBeenCalled();
   mocks.migration.success = true;
-  rerender({ loaded: true });
+  rerender();
   await waitFor(() => expect(result.current.isReady).toBe(true));
-  rerender({ loaded: true });
+  rerender();
   expect(mocks.session).toHaveBeenCalledTimes(1);
   expect(mocks.signIn).toHaveBeenCalledTimes(1);
 });
@@ -51,14 +46,14 @@ it("既存セッションがあれば匿名登録しない", async () => {
     data: { user: { id: "user" } },
     error: null,
   });
-  const { result } = renderHook(() => useAppBootstrap(true));
+  const { result } = renderHook(() => useAppBootstrap());
   await waitFor(() => expect(result.current.isReady).toBe(true));
   expect(mocks.signIn).not.toHaveBeenCalled();
 });
 it("セッション確認中は匿名登録を開始しない", async () => {
   const session = createDeferred<{ data: null; error: null }>();
   mocks.session.mockReturnValueOnce(session.promise);
-  const { result } = renderHook(() => useAppBootstrap(true));
+  const { result } = renderHook(() => useAppBootstrap());
   expect(result.current.isReady).toBe(false);
   expect(mocks.signIn).not.toHaveBeenCalled();
   await act(async () => session.resolve({ data: null, error: null }));
@@ -68,7 +63,7 @@ it("StrictModeでも認証を重複実行せず完了を表示する", async () 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <StrictMode>{children}</StrictMode>
   );
-  const { result } = renderHook(() => useAppBootstrap(true), { wrapper });
+  const { result } = renderHook(() => useAppBootstrap(), { wrapper });
   await waitFor(() => expect(result.current.isReady).toBe(true));
   expect(mocks.session).toHaveBeenCalledTimes(1);
   expect(mocks.signIn).toHaveBeenCalledTimes(1);
@@ -76,7 +71,7 @@ it("StrictModeでも認証を重複実行せず完了を表示する", async () 
 it("DB初期化失敗時は認証しない", () => {
   const error = new Error("Migration failed");
   mocks.migration.error = error;
-  const { result } = renderHook(() => useAppBootstrap(true));
+  const { result } = renderHook(() => useAppBootstrap());
   expect(result.current.error).toBe(error);
   expect(result.current.isReady).toBe(false);
   expect(mocks.session).not.toHaveBeenCalled();
@@ -87,7 +82,7 @@ it.each([
 ] as const)("%s のエラーを返し、再レンダーで再送しない", async (operation) => {
   const error = new Error("Auth failed");
   mocks[operation].mockResolvedValue({ data: null, error });
-  const { result, rerender } = renderHook(() => useAppBootstrap(true));
+  const { result, rerender } = renderHook(() => useAppBootstrap());
   await waitFor(() => expect(result.current.error).toBe(error));
   rerender();
   expect(result.current.isReady).toBe(false);
@@ -99,14 +94,14 @@ it.each([
 it("認証SDKの例外を処理する", async () => {
   const error = new Error("Network failed");
   mocks.session.mockRejectedValue(error);
-  const { result } = renderHook(() => useAppBootstrap(true));
+  const { result } = renderHook(() => useAppBootstrap());
   await waitFor(() => expect(result.current.error).toBe(error));
   expect(mocks.signIn).not.toHaveBeenCalled();
 });
 it("アンマウント後に完了しても状態を更新しない", async () => {
   const session = createDeferred<{ data: object; error: null }>();
   mocks.session.mockReturnValueOnce(session.promise);
-  const { result, unmount } = renderHook(() => useAppBootstrap(true));
+  const { result, unmount } = renderHook(() => useAppBootstrap());
   unmount();
   await act(async () =>
     session.resolve({ data: { user: { id: "user" } }, error: null })

@@ -24,6 +24,18 @@ interface TimerStore {
   tick: (now: number) => void;
 }
 
+export const selectDisplaySeconds = ({ timer }: TimerStore) => {
+  switch (timer.status) {
+    case "running":
+    case "paused":
+      return timer.remainingSeconds;
+    case "idle":
+      return timer.durationSeconds;
+    default:
+      return 0;
+  }
+};
+
 const readLatestTimer = (): StoredTimer | null => {
   try {
     return timerRepository.findLatestTimer() ?? null;

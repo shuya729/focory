@@ -6,7 +6,10 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useTimerStore } from "@/features/timer/stores/timer-store";
+import {
+  selectDisplaySeconds,
+  useTimerStore,
+} from "@/features/timer/stores/timer-store";
 import { formatTimerClock } from "@/features/timer/utils";
 import { THEME } from "@/theme";
 import { cn } from "@/utils/cn";
@@ -22,13 +25,9 @@ export function TimerCard() {
   const isFinished = timerState.status === "finished";
   const isStartDisabled =
     timerState.status === "restoring" || timerState.durationSeconds === 0;
-  let remainingSeconds = 0;
-  if (timerState.status === "running" || timerState.status === "paused") {
-    remainingSeconds = timerState.remainingSeconds;
-  } else if (timerState.status === "idle") {
-    remainingSeconds = timerState.durationSeconds;
-  }
-  const formattedRemainingTime = formatTimerClock(remainingSeconds);
+  const formattedRemainingTime = formatTimerClock(
+    useTimerStore(selectDisplaySeconds)
+  );
 
   const handleOpenTimerPicker = () => {
     router.push("/timer-picker-modal");
