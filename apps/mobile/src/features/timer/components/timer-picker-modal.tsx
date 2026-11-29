@@ -48,9 +48,8 @@ export function TimerPickerModal() {
   } = useTimerDurationEditor();
 
   const handleSaveDuration = () => {
-    if (!isSaveDisabled) {
-      saveSelectedDuration(() => router.back());
-    }
+    saveSelectedDuration();
+    router.back();
   };
 
   return (
