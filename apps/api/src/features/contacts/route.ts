@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
 import { validateRequest } from "../../middleware/validate-request";
 import type { ClientsVariables } from "../../middleware/with-clients";
-import { errorResponseSchema } from "../../schemas/error";
+import { errorResponse } from "../../schemas/error";
 import { insertContact } from "./repository";
 import { postContactJsonSchema, postContactResponseSchema } from "./schemas";
 
@@ -22,22 +22,8 @@ const app = new Hono<{
           },
         },
       },
-      400: {
-        description: "リクエスト不正",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      500: {
-        description: "サーバーエラー",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
+      400: errorResponse("リクエスト不正"),
+      500: errorResponse("サーバーエラー"),
     },
   }),
   validateRequest("json", postContactJsonSchema),

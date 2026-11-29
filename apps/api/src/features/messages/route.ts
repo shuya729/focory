@@ -7,7 +7,7 @@ import requireAuth, {
   type RequireAuthVariables,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
-import { errorResponseSchema } from "../../schemas/error";
+import { errorResponse } from "../../schemas/error";
 import { MESSAGE_RATE_LIMIT } from "./constants";
 import { postMessageJsonSchema, postMessageResponseSchema } from "./schemas";
 import { createMessage } from "./service";
@@ -30,44 +30,11 @@ const app = new Hono<{
           },
         },
       },
-      400: {
-        description: "リクエスト不正",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      401: {
-        description: "未認証",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      429: {
-        description: "ユーザーごとの100回 / 5時間の近似レート制限を超過",
-        content: {
-          "application/json": { schema: resolver(errorResponseSchema) },
-        },
-      },
-      500: {
-        description: "サーバーエラー",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      502: {
-        description: "メッセージ生成失敗",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
+      400: errorResponse("リクエスト不正"),
+      401: errorResponse("未認証"),
+      429: errorResponse("ユーザーごとの100回 / 5時間の近似レート制限を超過"),
+      500: errorResponse("サーバーエラー"),
+      502: errorResponse("メッセージ生成失敗"),
     },
   }),
   requireAuth,

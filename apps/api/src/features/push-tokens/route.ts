@@ -4,7 +4,7 @@ import requireAuth, {
   type RequireAuthVariables,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
-import { errorResponseSchema } from "../../schemas/error";
+import { errorResponse } from "../../schemas/error";
 import { upsertPushToken } from "./repository";
 import {
   postPushTokenJsonSchema,
@@ -28,30 +28,9 @@ const app = new Hono<{
           },
         },
       },
-      400: {
-        description: "リクエスト不正",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      401: {
-        description: "未認証",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      500: {
-        description: "サーバーエラー",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
+      400: errorResponse("リクエスト不正"),
+      401: errorResponse("未認証"),
+      500: errorResponse("サーバーエラー"),
     },
   }),
   requireAuth,
