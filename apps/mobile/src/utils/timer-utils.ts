@@ -1,5 +1,6 @@
 import {
   MAX_TIMER_DURATION_SECONDS,
+  MILLISECONDS_PER_SECOND,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
 } from "@/constants/timer-constants";
@@ -85,10 +86,14 @@ export const formatCompactDuration = (durationSeconds: number) => {
   return `${hours}h ${minutes}m`;
 };
 
+export const calculateRemainingSeconds = (endsAt: number, now: number) =>
+  Math.max(Math.ceil((endsAt - now) / MILLISECONDS_PER_SECOND), 0);
+
 export const createIdleTimerState = (durationSeconds: number): TimerState => ({
   currentArchiveId: null,
   currentTimerId: null,
   durationSeconds,
+  endsAt: null,
   isRunning: false,
   isTransitioning: false,
   remainingSeconds: durationSeconds,

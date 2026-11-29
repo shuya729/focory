@@ -19,18 +19,10 @@ apps/mobile
    │  │  └─ settings.tsx
    │  ├─ auth/
    │  │  ├─ _layout.tsx
-   │  │  ├─ sign-in.tsx
-   │  │  └─ _components/
+   │  │  └─ sign-in.tsx
    │  ├─ markets/
    │  │  ├─ index.tsx
-   │  │  ├─ [marketId].tsx
-   │  │  ├─ _components/
-   │  │  ├─ _hooks/
-   │  │  ├─ _types/
-   │  │  ├─ _contexts/
-   │  │  ├─ _utils/
-   │  │  ├─ _constants/
-   │  │  └─ _schemas/
+   │  │  └─ [marketId].tsx
    │  └─ modal.tsx
    ├─ components
    │  ├─ ui/
@@ -49,12 +41,11 @@ apps/mobile
       └─ analytics/
 ```
 
-### “コロケーション + 境界” を最優先にする
+### `src/app` にはルートだけを置く
 
-* `src/app/<route>/**` は **その画面・そのナビゲーショングループ専用** の実装置き場
-
-  * `_<category>/` は **ルート専用品** とみなし、外部から import しない
-* `src/{components,hooks,types,contexts,utils,constants,schemas}/**` は **アプリ全体の共通資産**
+* `src/app` 配下のファイルはすべてルートになる。`_layout` などの特別なファイル以外は、`_` を付けてもルートから除外されない
+* 画面専用の部品も含め、ルート以外のコードは `src/app` の外に置く
+* `src/{components,hooks,types,contexts,utils,constants,schemas}/**` は **画面から使う部品・ロジック**
 * `src/lib/**` は **外部依存との接続点**
 
   * API クライアント
@@ -64,7 +55,7 @@ apps/mobile
   * Analytics
   * Linking / deep link helper
 
-> **意図**: 画面数が増えても、「どこに置くか」「誰が誰に依存してよいか」「何がルート専用か」が崩れないようにする。
+> **意図**: 画面数が増えても、「どこに置くか」「誰が誰に依存してよいか」が崩れないようにする。
 
 ### 依存方向（import の矢印）を固定する
 
@@ -81,7 +72,7 @@ apps/mobile
 
 **禁止例**
 
-* `src/components/**` から `src/app/**/_components` を import
+* `src/components/**` などから `src/app/**` を import
 * `utils` が `components` や `app` を import
 * `lib` が `react-native` の画面描画コンポーネントへ依存
 
@@ -90,7 +81,7 @@ apps/mobile
 Expo Router のルール上、画面は `src/app` 配下のファイルで定義され、ルート `_layout.tsx` はトップレベルナビゲーションや初期化コードの置き場になります。認証が必要な導線は Protected Routes で制御でき、deep link で直接入ってきた場合にも保護が適用されます。さらに Typed Routes を有効にすると、`Link` の `href` やルート文字列に型が付きます。([Expo Documentation][1])
 
 * `index.tsx` / `[id].tsx` / `settings.tsx` などの画面ファイルは **合成（composition）** を主目的にする
-* ビジネスロジック・複雑な副作用・状態遷移は `_hooks` / `lib` / `_contexts` へ退避
+* ビジネスロジック・複雑な副作用・状態遷移は `hooks` / `lib` / `contexts` へ退避
 * 画面ファイルに「取得・整形・表示・副作用・イベント処理」を全部詰め込まない
 * `Link` / `router.push()` / `router.replace()` に渡すパスは極力型付きで扱う
 * ルート保護は画面ごとの `if (!session)` 分岐より、レイアウト境界でまとめて扱う
@@ -102,7 +93,7 @@ Expo Router のルール上、画面は `src/app` 配下のファイルで定義
 * 役割: 画面構造を決める / 必要な hook を呼ぶ / 表示用 props を組み立てる
 * ルール:
 
-  * JSX 以外の処理が増えたら `_hooks` / `_utils` / `lib` に逃がす
+  * JSX 以外の処理が増えたら `hooks` / `utils` / `lib` に逃がす
   * 画面ファイルでは「何を表示するか」に集中し、「どう取得するか」は隠す
 
 ### `_layout.tsx`
@@ -111,7 +102,7 @@ Expo Router のルール上、画面は `src/app` 配下のファイルで定義
 * ルール:
 
   * root `_layout.tsx` はフォント読み込み、splash 制御、グローバル Provider 合成の入口
-  * 画面単位でしか使わない Provider はその配下の `_contexts` か、そのルートの `_layout.tsx` に閉じる
+  * 画面単位でしか使わない Provider は、そのルートの `_layout.tsx` に閉じる
   * tabs / stack / modal などのナビゲーション責務をここへ集約する
 
 ### `+not-found.tsx`
@@ -121,16 +112,6 @@ Expo Router のルール上、画面は `src/app` 配下のファイルで定義
 
   * エラーメッセージは簡潔に
   * ホームや既知の安全な画面へ戻れる導線を置く
-
-### `_<category>/`
-
-* `_components/`: その画面固有の UI
-* `_hooks/`: その画面固有の状態・副作用
-* `_types/`: その画面固有の型
-* `_schemas/`: 入力検証、フォーム検証、DTO 整形
-* `_utils/`: 純粋関数
-* `_constants/`: 文言、閾値、キー名、表示定数
-* `_contexts/`: そのルート専用の Context / Provider
 
 ---
 

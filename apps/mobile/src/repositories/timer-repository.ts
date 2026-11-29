@@ -22,8 +22,7 @@ export const timerRepository: TimerRepository = {
       .limit(1)
       .get();
   },
-  startSession(durationSeconds: number) {
-    const startedAt = new Date();
+  startSession(durationSeconds: number, startedAt: Date) {
     const timerId = v7();
     const archiveId = v7();
 
@@ -51,9 +50,12 @@ export const timerRepository: TimerRepository = {
 
     return { archiveId, timerId };
   },
-  pauseSession({ archiveId, elapsedSeconds, timerId }: PauseTimerSessionInput) {
-    const pausedAt = new Date();
-
+  pauseSession({
+    archiveId,
+    elapsedSeconds,
+    pausedAt,
+    timerId,
+  }: PauseTimerSessionInput) {
     db.transaction((tx) => {
       tx.update(timers)
         .set({
@@ -71,8 +73,7 @@ export const timerRepository: TimerRepository = {
         .run();
     });
   },
-  restartSession(timerId: string) {
-    const restartedAt = new Date();
+  restartSession(timerId: string, restartedAt: Date) {
     const archiveId = v7();
 
     db.insert(archives)
@@ -91,10 +92,9 @@ export const timerRepository: TimerRepository = {
   finishSession({
     archiveId,
     durationSeconds,
+    finishedAt,
     timerId,
   }: FinishTimerSessionInput) {
-    const finishedAt = new Date();
-
     db.transaction((tx) => {
       tx.update(timers)
         .set({

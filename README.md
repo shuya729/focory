@@ -68,7 +68,7 @@
 Focory は pnpm workspaces によるモノレポ構成で、モバイルアプリ・Web ランディング・API バックエンドを 1 リポジトリで管理しています。モバイル ⇄ API の型は OpenAPI 経由で共有しています。
 
 ### モバイル（[apps/mobile](apps/mobile/)）
-- **React Native** + **Expo (SDK 54)** / **Expo Router**
+- **React Native** + **Expo (SDK 58)** / **Expo Router**
 - **NativeWind** (Tailwind CSS for React Native)
 - **TanStack Query** + **openapi-react-query**
 - **Better Auth (Expo)** による認証

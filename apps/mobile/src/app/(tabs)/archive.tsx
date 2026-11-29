@@ -1,5 +1,6 @@
+import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import { FlatList, View, type ViewProps } from "react-native";
+import { FlatList, View } from "react-native";
 import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -10,36 +11,23 @@ import {
   DAY_LABELS,
   type DayCategory,
 } from "@/constants/archive-constants";
-import { TIMER_PAGE } from "@/constants/pages";
 import { useArchiveCalendar } from "@/hooks/use-archive-calendar";
 import type { ArchiveMonth } from "@/types/archive";
 import { getDayCategoryColorClassName } from "@/utils/archive-utils";
 import { cn } from "@/utils/cn";
 import { formatCompactDuration } from "@/utils/timer-utils";
 
-export interface ArchivePageProps extends Omit<ViewProps, "children"> {
-  handleChangePage: (page: number) => void;
-}
-
-function ArchivePage({
-  collapsable = false,
-  className,
-  handleChangePage,
-  ...props
-}: ArchivePageProps) {
+function ArchiveScreen() {
+  const router = useRouter();
   const { archiveMonths, loadMoreMonths } = useArchiveCalendar();
 
   return (
-    <View
-      className={cn("flex-1 px-6 pt-2 pb-2", className)}
-      collapsable={collapsable}
-      {...props}
-    >
+    <View className="flex-1 px-6 pt-2 pb-2">
       <View className="flex-1">
         <View className="flex-row items-center justify-between">
           <PageHeaderIconButton
             accessibilityLabel="タイマー画面に移動"
-            onPress={() => handleChangePage(TIMER_PAGE.page)}
+            onPress={() => router.navigate("/")}
           >
             <Icon as={ChevronLeft} className="size-5 text-ring" />
           </PageHeaderIconButton>
@@ -155,4 +143,4 @@ function CalendarCell({ category }: CalendarCellProps) {
   );
 }
 
-export default ArchivePage;
+export default ArchiveScreen;

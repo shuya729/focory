@@ -1,3 +1,4 @@
+import "react-native-get-random-values";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "expo-router/react-navigation";
 import "../global.css";
@@ -13,12 +14,12 @@ import { Toaster } from "@/components/elements/toaster";
 import { TimerProvider } from "@/contexts/timer-context";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { createQueryClient } from "@/lib/query/client";
-import { NAV_THEME } from "@/theme";
+import { NAV_THEME, THEME } from "@/theme";
 
 preventAutoHideAsync();
 
 export const unstable_settings = {
-  anchor: "index",
+  anchor: "(tabs)",
 };
 
 export default function RootLayout() {
@@ -62,12 +63,14 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <TimerProvider>
               <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
                 <Stack.Screen
                   name="timer-picker-modal"
                   options={{
-                    animation: "none",
-                    presentation: "transparentModal",
+                    contentStyle: { backgroundColor: THEME.light.background },
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetCornerRadius: 24,
                   }}
                 />
               </Stack>

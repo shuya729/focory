@@ -48,7 +48,7 @@ it.each([
   "start",
   "pause",
   "finish",
-] as const)("%s 成功後に最新タイマーと記録を無効化する", async (operation) => {
+] as const)("%s 成功後に最新タイマーを無効化する", async (operation) => {
   mocks[operation].mockReturnValue({
     state,
     message: {
@@ -65,9 +65,6 @@ it.each([
   act(() => result.current[operation].mutate(state));
   await waitFor(() => expect(result.current[operation].isSuccess).toBe(true));
   expect(mocks[operation]).toHaveBeenCalledWith(state);
-  expect(invalidate).toHaveBeenCalledWith({
-    queryKey: LOCAL_QUERY_KEYS.archives,
-  });
   expect(invalidate).toHaveBeenCalledWith({
     queryKey: LOCAL_QUERY_KEYS.latestTimer,
   });

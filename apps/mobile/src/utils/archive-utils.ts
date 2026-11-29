@@ -6,8 +6,6 @@ import {
 } from "@/constants/archive-constants";
 import type { ArchiveMonth, CalendarDay } from "@/types/archive";
 
-const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
-
 export interface ArchiveInterval {
   endAt: Date | number;
   startAt: Date | number;
@@ -70,7 +68,12 @@ const accumulateArchiveSecondsByDay = (archiveRecords: ArchiveInterval[]) => {
     let cursor = getStartOfDay(startAt);
 
     while (cursor.getTime() < endAtTime) {
-      const nextDay = new Date(cursor.getTime() + DAY_IN_MILLISECONDS);
+      // 夏時間の切り替え日は 24 時間ではないため、日付で 1 日進める
+      const nextDay = new Date(
+        cursor.getFullYear(),
+        cursor.getMonth(),
+        cursor.getDate() + 1
+      );
       const segmentStart = Math.max(cursor.getTime(), startAtTime);
       const segmentEnd = Math.min(nextDay.getTime(), endAtTime);
 

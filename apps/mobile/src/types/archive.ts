@@ -16,7 +16,3 @@ export interface ArchiveRecord {
   startAt: Date;
   endAt: Date;
 }
-
-export interface ArchiveRepository {
-  listRecords(): ArchiveRecord[];
-}

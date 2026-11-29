@@ -7,6 +7,7 @@ import type {
 } from "@/types/timer";
 import {
   calculateElapsedSeconds,
+  calculateRemainingSeconds,
   createIdleTimerState,
   restoreTimerState,
 } from "@/utils/timer-utils";
@@ -40,6 +41,7 @@ export function useTimerRuntime() {
   const { latest, start, pause, finish, reset } = useTimerPersistence();
   const { query: durationQuery, save: saveDuration } = useTimerPreferenceData();
   const hasRestored = useRef(false);
+  const failedFinishArchiveId = useRef<string | null>(null);
   const { clearTimerMessage, queueTimerMessageUpdate, timerMessageState } =
     useTimerMessage();
   const [timerState, setTimerState] = useState(() => createIdleTimerState(0));
@@ -106,14 +108,18 @@ export function useTimerRuntime() {
     }
     const interval = setInterval(
       () =>
-        updateTimerState((state) =>
-          state.isRunning
-            ? {
-                ...state,
-                remainingSeconds: Math.max(state.remainingSeconds - 1, 0),
-              }
-            : state
-        ),
+        updateTimerState((state) => {
+          if (!state.isRunning || state.endsAt === null) {
+            return state;
+          }
+          const remainingSeconds = calculateRemainingSeconds(
+            state.endsAt,
+            Date.now()
+          );
+          return remainingSeconds === state.remainingSeconds
+            ? state
+            : { ...state, remainingSeconds };
+        }),
       TIMER_TICK_INTERVAL_MS
     );
     return () => {
@@ -178,7 +184,8 @@ export function useTimerRuntime() {
       !state.isRunning ||
       state.remainingSeconds !== 0 ||
       !state.currentTimerId ||
-      !state.currentArchiveId
+      !state.currentArchiveId ||
+      failedFinishArchiveId.current === state.currentArchiveId
     ) {
       return;
     }
@@ -193,6 +200,10 @@ export function useTimerRuntime() {
           applyTransition(transition);
         }
       },
+      onError: () => {
+        failedFinishArchiveId.current = state.currentArchiveId;
+        replaceTimerState(state);
+      },
       onSettled: () =>
         updateTimerState((current) => ({ ...current, isTransitioning: false })),
     });
@@ -201,6 +212,7 @@ export function useTimerRuntime() {
     timerState.remainingSeconds,
     finish.mutate,
     applyTransition,
+    replaceTimerState,
     updateTimerState,
   ]);
 

@@ -1,12 +1,13 @@
+import { useFocusEffect, useRouter } from "expo-router";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useCallback } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   View,
-  type ViewProps,
 } from "react-native";
 import PageHeaderIconButton from "@/components/elements/page-header-icon-button";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -17,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { Textarea } from "@/components/ui/textarea";
-import { TIMER_PAGE } from "@/constants/pages";
 import {
   BEHAVIOR_OPTIONS,
   SETTINGS_LINKS,
@@ -25,32 +25,25 @@ import {
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/utils/cn";
 
-export interface SettingsPageProps extends Omit<ViewProps, "children"> {
-  handleChangePage: (page: number) => void;
-}
-
-function SettingsPage({
-  collapsable = false,
-  className,
-  handleChangePage,
-  ...props
-}: SettingsPageProps) {
+function SettingsScreen() {
+  const router = useRouter();
   const {
     handleChangeBehavior,
     handleChangeObjective,
     handleChangePurpose,
+    handleEndEditingObjective,
+    handleEndEditingPurpose,
     objective,
     onClickLink,
     purpose,
     selectedBehavior,
   } = useSettings();
 
+  // スワイプでタブを離れても onEndEditing で保存されるよう、キーボードを閉じる
+  useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
+
   return (
-    <View
-      className={cn("flex-1 px-6 pt-2 pb-2", className)}
-      collapsable={collapsable}
-      {...props}
-    >
+    <View className="flex-1 px-6 pt-2 pb-2">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
@@ -61,7 +54,7 @@ function SettingsPage({
             <Text className="font-semibold text-lg">設定</Text>
             <PageHeaderIconButton
               accessibilityLabel="タイマー画面に移動"
-              onPress={() => handleChangePage(TIMER_PAGE.page)}
+              onPress={() => router.navigate("/")}
             >
               <Icon as={ChevronRight} className="size-5 text-ring" />
             </PageHeaderIconButton>
@@ -78,6 +71,7 @@ function SettingsPage({
                 <Input
                   className="rounded-xl border-border bg-card text-sm shadow-none placeholder:text-muted-foreground"
                   onChangeText={handleChangeObjective}
+                  onEndEditing={handleEndEditingObjective}
                   placeholder="集中したいことを入力"
                   underlineColorAndroid="transparent"
                   value={objective}
@@ -88,6 +82,7 @@ function SettingsPage({
                 <Textarea
                   className="min-h-28 rounded-xl border-border bg-card text-sm leading-6 shadow-none placeholder:text-muted-foreground"
                   onChangeText={handleChangePurpose}
+                  onEndEditing={handleEndEditingPurpose}
                   placeholder="なぜそれをやりたいのか、理由を書いてみよう"
                   underlineColorAndroid="transparent"
                   value={purpose}
@@ -202,4 +197,4 @@ function LinkRow({ label, onClick }: LinkRowProps) {
   );
 }
 
-export default SettingsPage;
+export default SettingsScreen;

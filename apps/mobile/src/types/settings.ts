@@ -1,10 +1,7 @@
+import type { paths } from "@/lib/api/paths";
+
 export type BehaviorValue =
-  | "supporter"
-  | "rival"
-  | "cool"
-  | "coach"
-  | "swordsman"
-  | "trickster";
+  paths["/v1/messages"]["post"]["requestBody"]["content"]["application/json"]["behavior"];
 
 export interface UserSettings {
   behavior: BehaviorValue;

@@ -65,13 +65,3 @@ export const archivesRelations = relations(archives, ({ one }) => ({
     references: [timers.id],
   }),
 }));
-
-export const events = archives;
-
-export default {
-  archives,
-  archivesRelations,
-  events,
-  timers,
-  timersRelations,
-};

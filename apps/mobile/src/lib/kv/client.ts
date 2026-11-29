@@ -12,9 +12,3 @@ export async function setKVItem(key: KVKey, value: string): Promise<void> {
 export async function removeKVItem(key: KVKey): Promise<void> {
   await Storage.removeItem(key);
 }
-
-export default {
-  get: getKVItem,
-  set: setKVItem,
-  remove: removeKVItem,
-};

@@ -1,10 +1,8 @@
 import {
   BEHAVIOR_OPTIONS,
-  type BehaviorOption,
-  DEFAULT_BEHAVIOR_OPTION,
+  DEFAULT_BEHAVIOR_VALUE,
 } from "@/constants/settings-constants";
-
-type BehaviorValue = BehaviorOption["value"];
+import type { BehaviorValue } from "@/types/settings";
 
 export const isBehaviorValue = (value: string): value is BehaviorValue =>
   BEHAVIOR_OPTIONS.some((behaviorOption) => behaviorOption.value === value);
@@ -14,7 +12,7 @@ export const normalizeBehaviorValue = (value: string | null): BehaviorValue => {
     return value;
   }
 
-  return DEFAULT_BEHAVIOR_OPTION.value;
+  return DEFAULT_BEHAVIOR_VALUE;
 };
 
 export const toNullableSettingValue = (value: string) => {
