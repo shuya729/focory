@@ -9,8 +9,6 @@ import {
   max,
   min,
   startOfDay,
-  startOfMonth,
-  subMonths,
 } from "date-fns";
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from "@/constants/time";
 import {
@@ -107,30 +105,26 @@ const buildMonthWeeks = (
   );
 };
 
-export const buildArchiveMonths = (
-  archiveRecords: ArchiveRecord[],
-  visibleMonthCount: number,
-  today = new Date()
-): ArchiveMonth[] => {
+export const buildArchiveMonth = (
+  monthStart: Date,
+  archiveRecords: ArchiveRecord[]
+): ArchiveMonth => {
   const dailySeconds = accumulateArchiveSecondsByDay(archiveRecords);
-
-  return Array.from({ length: visibleMonthCount }, (_, monthOffset) => {
-    const monthStart = startOfMonth(subMonths(today, monthOffset));
-    const monthKey = format(monthStart, MONTH_KEY_FORMAT);
-    let totalSeconds = 0;
-    for (const [dayKey, daySeconds] of dailySeconds) {
-      if (dayKey.startsWith(`${monthKey}-`)) {
-        totalSeconds += daySeconds;
-      }
+  const monthKey = format(monthStart, MONTH_KEY_FORMAT);
+  let totalSeconds = 0;
+  // 月をまたぐ記録は前後の月の日にも加算されるため、この月の日だけを合計する
+  for (const [dayKey, daySeconds] of dailySeconds) {
+    if (dayKey.startsWith(`${monthKey}-`)) {
+      totalSeconds += daySeconds;
     }
+  }
 
-    return {
-      id: monthKey,
-      title: format(monthStart, "yyyy年 MM月"),
-      totalSeconds,
-      weeks: buildMonthWeeks(monthStart, dailySeconds),
-    };
-  });
+  return {
+    id: monthKey,
+    title: format(monthStart, "yyyy年 MM月"),
+    totalSeconds,
+    weeks: buildMonthWeeks(monthStart, dailySeconds),
+  };
 };
 
 export const formatCompactDuration = (durationSeconds: number) => {

@@ -3,59 +3,31 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useArchiveCalendar } from "@/features/archive/hooks/use-archive-calendar";
 
-const mocks = vi.hoisted(() => ({
-  useLiveQuery: vi.fn(),
-  selectRecords: vi.fn(),
-  toast: vi.fn(),
-}));
-vi.mock("drizzle-orm/expo-sqlite", () => ({
-  useLiveQuery: mocks.useLiveQuery,
-}));
-vi.mock("@/features/archive/archive-repository", () => ({
-  archiveRepository: { selectRecords: mocks.selectRecords },
-}));
-vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
-
-const liveRecords = (data: { startAt: Date; endAt: Date }[] | undefined) =>
-  mocks.useLiveQuery.mockReturnValue({ data, error: undefined });
-
 beforeEach(() => {
-  vi.resetAllMocks();
   vi.useFakeTimers();
-  vi.setSystemTime(new Date(2026, 9, 7));
-  liveRecords(undefined);
+  vi.setSystemTime(new Date(2026, 9, 7, 12));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
-it("記録のクエリを購読し、初期3か月に取得した記録の合計を反映する", () => {
-  const query = {};
-  mocks.selectRecords.mockReturnValue(query);
-  const { result, rerender } = renderHook(() => useArchiveCalendar());
-  expect(mocks.useLiveQuery).toHaveBeenCalledWith(query);
-  expect(result.current.archiveMonths).toHaveLength(3);
-  liveRecords([
-    { startAt: new Date(2026, 9, 2, 10), endAt: new Date(2026, 9, 2, 10, 20) },
+it("今月から過去3か月分の月初を新しい順に返す", () => {
+  const { result } = renderHook(() => useArchiveCalendar());
+  expect(result.current.monthStarts).toEqual([
+    new Date(2026, 9, 1),
+    new Date(2026, 8, 1),
+    new Date(2026, 7, 1),
   ]);
-  rerender();
-  expect(result.current.archiveMonths[0]?.totalSeconds).toBe(1200);
-  expect(mocks.toast).not.toHaveBeenCalled();
 });
-it("追加表示で月数を3増やし、既存データで集計する", () => {
-  liveRecords([
-    { startAt: new Date(2026, 9, 2, 10), endAt: new Date(2026, 9, 2, 11) },
-  ]);
+it("再描画しても同じ月初の参照を保つ", () => {
+  const { result, rerender } = renderHook(() => useArchiveCalendar());
+  const [first] = result.current.monthStarts;
+  rerender();
+  expect(result.current.monthStarts[0]).toBe(first);
+});
+it("追加表示で月数を3増やす", () => {
   const { result } = renderHook(() => useArchiveCalendar());
   act(() => result.current.loadMoreMonths());
-  expect(result.current.archiveMonths).toHaveLength(6);
-  expect(result.current.archiveMonths[0]?.totalSeconds).toBe(3600);
-});
-it("読み込みの失敗を一度だけ通知する", () => {
-  mocks.useLiveQuery.mockReturnValue({ data: [], error: new Error("failed") });
-  const { rerender } = renderHook(() => useArchiveCalendar());
-  rerender();
-  expect(mocks.toast).toHaveBeenCalledExactlyOnceWith(
-    "過去の記録の読み込みに失敗しました"
-  );
+  expect(result.current.monthStarts).toHaveLength(6);
+  expect(result.current.monthStarts[5]).toEqual(new Date(2026, 4, 1));
 });
