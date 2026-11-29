@@ -1,7 +1,7 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import z from "zod";
-import { ValidationError } from "../../src/errors";
 import { handleError } from "../../src/middleware/handle-error";
 import { validateRequest } from "../../src/middleware/validate-request";
 
@@ -10,7 +10,7 @@ describe("validateRequest", () => {
     vi.restoreAllMocks();
   });
 
-  it("検証失敗は ValidationError を経由して 400 を返し、入力値を公開しない", async () => {
+  it("検証失敗は HTTPException を経由して 400 を返し、入力値を公開しない", async () => {
     const onError = vi.fn(handleError);
     const logError = vi
       .spyOn(console, "error")
@@ -35,7 +35,7 @@ describe("validateRequest", () => {
       error: "Invalid request",
     });
     expect(onError).toHaveBeenCalledWith(
-      expect.any(ValidationError),
+      expect.any(HTTPException),
       expect.anything()
     );
     expect(handler).not.toHaveBeenCalled();

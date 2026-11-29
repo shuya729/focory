@@ -23,7 +23,7 @@ describe("createRateLimit", () => {
     app = new Hono<{ Variables: RateLimitVariables }>();
     app.onError(handleError);
     app.use(async (c, next) => {
-      c.set("rc", redis);
+      c.set("redis", redis);
       c.set("userId", c.req.header("X-Test-User") ?? "user-1");
       await next();
     });

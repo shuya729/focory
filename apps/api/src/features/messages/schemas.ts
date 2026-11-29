@@ -1,0 +1,50 @@
+import z from "zod";
+import { BEHAVIOR_VALUES, MESSAGE_TYPE_VALUES } from "./constants";
+
+const MESSAGE_CONTEXT_MAX_LENGTH = 1000;
+
+export const messageTypeSchema = z.enum(MESSAGE_TYPE_VALUES);
+
+export const behaviorSchema = z.enum(BEHAVIOR_VALUES);
+
+const optionalMessageContextSchema = z
+  .string()
+  .trim()
+  .max(MESSAGE_CONTEXT_MAX_LENGTH)
+  .nullish()
+  .transform((value) => value || null);
+
+export const postMessageJsonSchema = z
+  .object({
+    timerId: z.uuid(),
+    type: messageTypeSchema,
+    behavior: behaviorSchema,
+    objective: optionalMessageContextSchema,
+    purpose: optionalMessageContextSchema,
+    durationSec: z.number().int().positive(),
+    elapsedSec: z.number().int().min(0),
+  })
+  .refine((value) => value.elapsedSec <= value.durationSec, {
+    message: "elapsedSec must be less than or equal to durationSec",
+    path: ["elapsedSec"],
+  });
+
+export const messageResponseSchema = z.object({
+  id: z.uuid(),
+  timerId: z.uuid(),
+  type: messageTypeSchema,
+  behavior: behaviorSchema,
+  content: z.string().min(1),
+  objective: z.string().nullable(),
+  purpose: z.string().nullable(),
+  durationSec: z.number().int().positive(),
+  elapsedSec: z.number().int().min(0),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const postMessageResponseSchema = z.object({
+  data: z.object({
+    message: messageResponseSchema,
+  }),
+});

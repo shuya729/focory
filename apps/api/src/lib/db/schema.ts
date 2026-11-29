@@ -162,7 +162,7 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
 }));
 
-export default {
+export const authSchema = {
   users,
   accounts,
 };

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import apiCors from "../../src/middleware/api-cors";
+import { apiCors } from "../../src/middleware/api-cors";
 
 const CORS_ORIGIN = "http://localhost:3000";
 

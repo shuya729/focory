@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateSpecs } from "hono-openapi";
-import app from "../src/routes/route";
+import app from "../src/index";
 
 const relativePath = "../../../openapi.json";
 
@@ -11,10 +11,10 @@ async function main() {
     documentation: {
       components: {
         securitySchemes: {
-          bearerAuth: {
-            type: "http",
-            scheme: "bearer",
-            bearerFormat: "JWT",
+          cookieAuth: {
+            type: "apiKey",
+            in: "cookie",
+            name: "better-auth.session_token",
           },
         },
       },
