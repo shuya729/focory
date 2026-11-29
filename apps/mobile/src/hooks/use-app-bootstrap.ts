@@ -2,9 +2,8 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { db, migrations } from "@/lib/db/client";
-import { toApiError } from "@/utils/api-error-utils";
 
-export function useAppBootstrap(fontsLoaded: boolean) {
+export function useAppBootstrap() {
   const { error: migrationError, success: isDatabaseReady } = useMigrations(
     db,
     migrations
@@ -16,7 +15,7 @@ export function useAppBootstrap(fontsLoaded: boolean) {
   );
 
   useEffect(() => {
-    if (!(fontsLoaded && isDatabaseReady) || migrationError) {
+    if (!isDatabaseReady || migrationError) {
       return;
     }
     let isMounted = true;
@@ -42,18 +41,19 @@ export function useAppBootstrap(fontsLoaded: boolean) {
       },
       (error: unknown) => {
         if (isMounted) {
-          setAuthenticationError(toApiError(error, "認証に失敗しました。"));
+          setAuthenticationError(
+            error instanceof Error ? error : new Error("認証に失敗しました。")
+          );
         }
       }
     );
     return () => {
       isMounted = false;
     };
-  }, [fontsLoaded, isDatabaseReady, migrationError]);
+  }, [isDatabaseReady, migrationError]);
 
   return {
     error: migrationError ?? authenticationError,
-    isReady:
-      fontsLoaded && isDatabaseReady && !migrationError && isAuthenticated,
+    isReady: isDatabaseReady && !migrationError && isAuthenticated,
   };
 }
