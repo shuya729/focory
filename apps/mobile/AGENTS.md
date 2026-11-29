@@ -69,9 +69,6 @@ apps/mobile
 * `features/<feature>/components` → 同じ機能の `hooks|stores|constants|types|utils` と共通の `components|lib|utils`
 * `features/<feature>/hooks|stores` → 同じ機能の `*-repository|constants|types|utils` と `lib`
 * 機能間で import するときは、モジュール単位で循環させない
-* 状態の持ち主は、その状態を読み書きする機能にする（例: タイマーの長さは `timer`）。機能間の import は一方向にする
-* 端末に保存する状態は Zustand の `persist` と `lib/kv/storage.ts` の `kvStorage` で保存し、自前の読み書き処理を書かない
-* タイマーの状態遷移を許すかどうかは `timer-reducer.ts` だけで判定し、ストアは遷移後の状態から保存処理を決める
 * `*-repository|lib` → 外部ライブラリ（UIへ依存しない）
 * `utils` → UI 層へ依存しない
 
