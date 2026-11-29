@@ -35,12 +35,6 @@ export type TimerAction =
   | { type: "reset"; durationSeconds: number; timerId: string | null }
   | { type: "durationChanged"; durationSeconds: number };
 
-export interface TimerMessageState {
-  hasMessage: boolean;
-  isGenerating: boolean;
-  message: string;
-}
-
 export interface RequestTimerMessageInput {
   durationSeconds: number;
   elapsedSeconds: number;
