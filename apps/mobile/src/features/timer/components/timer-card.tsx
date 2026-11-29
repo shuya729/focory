@@ -1,7 +1,8 @@
+import { cva } from "class-variance-authority";
 import { useRouter } from "expo-router";
 import { Pause, Pencil, Play, RotateCcw } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
@@ -10,9 +11,60 @@ import {
   selectDisplaySeconds,
   useTimerStore,
 } from "@/features/timer/stores/timer-store";
+import type { TimerState } from "@/features/timer/types";
 import { formatTimerClock } from "@/features/timer/utils";
 import { THEME } from "@/theme";
 import { cn } from "@/utils/cn";
+
+type TimerStatus = TimerState["status"];
+
+const timerCardVariants = cva(
+  "h-[270px] w-[340px] justify-around self-center rounded-3xl border-0 px-7 pt-6 pb-[18px] shadow-none",
+  {
+    variants: {
+      status: {
+        restoring: "bg-secondary",
+        idle: "bg-secondary",
+        paused: "bg-secondary",
+        running: "bg-popover",
+        finished: "bg-primary",
+      } satisfies Record<TimerStatus, string>,
+    },
+  }
+);
+
+const timerTextVariants = cva(
+  "text-center font-jetbrains-mono-extrabold text-[76px] leading-[92px] tracking-tight",
+  {
+    variants: {
+      status: {
+        restoring: "text-foreground",
+        idle: "text-foreground",
+        paused: "text-foreground",
+        running: "text-foreground",
+        finished: "text-primary-foreground",
+      } satisfies Record<TimerStatus, string>,
+    },
+  }
+);
+
+// NativeWind の shadow クラスはネイティブでの見た目が保証されないため、影は style で指定する
+const TIMER_CARD_SHADOW_STYLES: Partial<Record<TimerStatus, ViewStyle>> = {
+  running: {
+    elevation: 6,
+    shadowColor: THEME.light.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+  },
+  finished: {
+    elevation: 8,
+    shadowColor: THEME.light.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+  },
+};
 
 export function TimerCard() {
   const router = useRouter();
@@ -32,48 +84,6 @@ export function TimerCard() {
   const handleOpenTimerPicker = () => {
     router.push("/timer-picker-modal");
   };
-
-  let timerCardBackgroundClassName = "bg-secondary";
-  let timerCardStyle:
-    | {
-        elevation: number;
-        shadowColor: string;
-        shadowOffset: { width: number; height: number };
-        shadowOpacity: number;
-        shadowRadius: number;
-      }
-    | undefined;
-
-  if (isRunning) {
-    timerCardBackgroundClassName = "bg-popover";
-    timerCardStyle = {
-      elevation: 6,
-      shadowColor: THEME.light.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.18,
-      shadowRadius: 20,
-    };
-  }
-
-  if (isFinished) {
-    timerCardBackgroundClassName = "bg-primary";
-    timerCardStyle = {
-      elevation: 8,
-      shadowColor: THEME.light.primary,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.3,
-      shadowRadius: 24,
-    };
-  }
-
-  const timerCardClassName = cn(
-    "h-[270px] w-[340px] justify-around self-center rounded-3xl border-0 px-7 pt-6 pb-[18px] shadow-none",
-    timerCardBackgroundClassName
-  );
-  const timerTextClassName = cn(
-    "text-center font-jetbrains-mono-extrabold text-[76px] leading-[92px] tracking-tight",
-    isFinished ? "text-primary-foreground" : "text-foreground"
-  );
 
   let timerActionButtons: ReactNode;
 
@@ -131,10 +141,13 @@ export function TimerCard() {
   }
 
   return (
-    <Card className={timerCardClassName} style={timerCardStyle}>
+    <Card
+      className={timerCardVariants({ status: timerState.status })}
+      style={TIMER_CARD_SHADOW_STYLES[timerState.status]}
+    >
       <Text
         adjustsFontSizeToFit
-        className={timerTextClassName}
+        className={timerTextVariants({ status: timerState.status })}
         numberOfLines={1}
       >
         {formattedRemainingTime}
