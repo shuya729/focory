@@ -1,4 +1,4 @@
-import { ConfigurationError, TextGenerationError } from "../../errors";
+import { TextGenerationError } from "../../errors";
 
 interface GenerateContentResponse {
   candidates?: Array<{
@@ -35,7 +35,7 @@ export class LlmClient {
         options.modelId
       )
     ) {
-      throw new ConfigurationError("LLM is not configured");
+      throw new Error("LLM is not configured");
     }
     this.apiKey = options.apiKey;
     this.location = options.location;

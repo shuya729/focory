@@ -1,15 +1,11 @@
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { TextGenerationError, ValidationError } from "../errors";
+import { TextGenerationError } from "../errors";
 
 const TEXT_GENERATION_FAILED_MESSAGE = "Failed to generate message";
 const INTERNAL_SERVER_ERROR_MESSAGE = "Internal server error";
 
 export const handleError: ErrorHandler = (error, c) => {
-  if (error instanceof ValidationError) {
-    return c.json({ error: error.message }, 400);
-  }
-
   if (error instanceof HTTPException) {
     if (error.cause) {
       console.error(error.cause);

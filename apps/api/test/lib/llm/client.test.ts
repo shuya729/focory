@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConfigurationError, TextGenerationError } from "../../../src/errors";
+import { TextGenerationError } from "../../../src/errors";
 import { LlmClient } from "../../../src/lib/llm/client";
 
 const createJsonResponse = (body: unknown, status = 200): Response =>
@@ -110,7 +110,7 @@ describe("LlmClient", () => {
           modelId: "gemini-2.5-flash-lite",
           projectId: "test-project",
         })
-    ).toThrow(ConfigurationError);
+    ).toThrow("LLM is not configured");
   });
 
   it("LLM API がエラーなら生成失敗を返す", async () => {
