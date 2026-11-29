@@ -12,7 +12,7 @@ const ALLOW_METHODS = [
 ] as const;
 const CORS_MAX_AGE_SECONDS = 86_400;
 
-const apiCors = createMiddleware<{
+export const apiCors = createMiddleware<{
   Bindings: CloudflareBindings;
 }>((c, next) => {
   const corsMiddlewareHandler = cors({
@@ -24,5 +24,3 @@ const apiCors = createMiddleware<{
 
   return corsMiddlewareHandler(c, next);
 });
-
-export default apiCors;
