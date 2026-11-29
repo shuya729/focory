@@ -1,10 +1,13 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DrizzleContactsRepository } from "../../../src/features/contacts/repository";
 import contactsRoute from "../../../src/features/contacts/route";
 import { postContactResponseSchema } from "../../../src/features/contacts/schemas";
-import { ContactsService } from "../../../src/features/contacts/service";
 import { handleError } from "../../../src/middleware/handle-error";
+
+const mocks = vi.hoisted(() => ({ insertContact: vi.fn() }));
+vi.mock("../../../src/features/contacts/repository", () => ({
+  insertContact: mocks.insertContact,
+}));
 
 describe("POST /v1/contacts", () => {
   let app: Hono<{
@@ -32,8 +35,6 @@ describe("POST /v1/contacts", () => {
   });
 
   it("不正な body なら 400 を返す", async () => {
-    const createContact = vi.spyOn(ContactsService.prototype, "createContact");
-
     const response = await app.request("/v1/contacts", {
       method: "POST",
       headers: {
@@ -50,11 +51,11 @@ describe("POST /v1/contacts", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Invalid request",
     });
-    expect(createContact).not.toHaveBeenCalled();
+    expect(mocks.insertContact).not.toHaveBeenCalled();
   });
 
-  it("妥当な body なら service の結果を返す", async () => {
-    vi.spyOn(ContactsService.prototype, "createContact").mockResolvedValue({
+  it("妥当な body なら保存した問い合わせを返す", async () => {
+    mocks.insertContact.mockResolvedValue({
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
       name: "山田 太郎",
       email: null,
@@ -91,21 +92,11 @@ describe("POST /v1/contacts", () => {
       },
     });
   });
-  it.each([
-    ["保存結果がない", undefined, "Internal server error"],
-    [
-      "DB が失敗する",
-      new Error("private database details"),
-      "Internal server error",
-    ],
-  ])("%s場合は共通ハンドラーが 500 を返す", async (_, result, message) => {
+  it("DB が失敗した場合は共通ハンドラーが 500 を返す", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const create = vi.spyOn(DrizzleContactsRepository.prototype, "create");
-    if (result instanceof Error) {
-      create.mockRejectedValue(result);
-    } else {
-      create.mockResolvedValue(result);
-    }
+    mocks.insertContact.mockRejectedValue(
+      new Error("private database details")
+    );
     const response = await app.request("/v1/contacts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -116,6 +107,8 @@ describe("POST /v1/contacts", () => {
       }),
     });
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: message });
+    await expect(response.json()).resolves.toEqual({
+      error: "Internal server error",
+    });
   });
 });

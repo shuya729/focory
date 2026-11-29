@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { DrizzleMessagesRepository } from "../../../src/features/messages/repository";
+import { insertMessage } from "../../../src/features/messages/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { messages } from "../../../src/lib/db/schema";
 
-describe("DrizzleMessagesRepository", () => {
+describe("insertMessage", () => {
   it("message を作成して返す", async () => {
     const storedMessage = {
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
@@ -25,11 +25,7 @@ describe("DrizzleMessagesRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new DrizzleMessagesRepository({
-      insert,
-    } as unknown as DbClient);
-
-    const result = await repository.create({
+    const result = await insertMessage({ insert } as unknown as DbClient, {
       userId: "user-1",
       timerId: storedMessage.timerId,
       type: storedMessage.type,
@@ -56,15 +52,15 @@ describe("DrizzleMessagesRepository", () => {
     expect(result).toEqual(storedMessage);
   });
   it("DB に不正な behavior が保存されている場合は返却を拒否する", async () => {
-    const repository = new DrizzleMessagesRepository({
+    const db = {
       insert: vi.fn().mockReturnValue({
         values: vi.fn().mockReturnValue({
           returning: vi.fn().mockResolvedValue([{ behavior: "unknown" }]),
         }),
       }),
-    } as unknown as DbClient);
+    } as unknown as DbClient;
     await expect(
-      repository.create({
+      insertMessage(db, {
         userId: "user-1",
         timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
         type: "start",

@@ -1,102 +1,115 @@
-import { describe, expect, it, vi } from "vitest";
-import { PushNotificationsService } from "../../../src/features/push-notifications/service";
-import type { PushNotificationsServiceDependencies } from "../../../src/features/push-notifications/types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sendPushNotificationToUser } from "../../../src/features/push-notifications/service";
+import type { DbClient } from "../../../src/lib/db/client";
+
+const mocks = vi.hoisted(() => ({
+  findPushTokensByUserId: vi.fn(),
+  deletePushToken: vi.fn(),
+}));
+vi.mock("../../../src/features/push-tokens/repository", () => ({
+  findPushTokensByUserId: mocks.findPushTokensByUserId,
+  deletePushToken: mocks.deletePushToken,
+}));
 
 const NOTIFICATION = { title: "Focory", body: "通知本文" };
 const TOKEN = "ExponentPushToken[token-1]";
+const db = {} as DbClient;
 
-const createDependencies = ({
-  tokens = [TOKEN],
-  send = vi.fn().mockResolvedValue([{ status: "ok", id: "ticket-1" }]),
-}: {
-  tokens?: string[];
-  send?: PushNotificationsServiceDependencies["pushSender"]["send"];
-} = {}) => {
-  const tokenStore = {
-    findByUserId: vi.fn().mockResolvedValue(tokens.map((token) => ({ token }))),
-    deleteByToken: vi.fn().mockResolvedValue(undefined),
-  };
-  return { tokenStore, pushSender: { send } };
+const givenTokens = (tokens: string[]) => {
+  mocks.findPushTokensByUserId.mockResolvedValue(
+    tokens.map((token) => ({ token }))
+  );
 };
 
-describe("PushNotificationsService", () => {
+describe("sendPushNotificationToUser", () => {
+  beforeEach(() => {
+    givenTokens([TOKEN]);
+  });
+
   it("token がなければ送信しない", async () => {
-    const dependencies = createDependencies({ tokens: [] });
-    const service = new PushNotificationsService(dependencies);
+    givenTokens([]);
+    const send = vi.fn();
 
-    await service.sendToUser("user-1", NOTIFICATION);
+    await sendPushNotificationToUser(
+      { db, pushClient: { send } },
+      "user-1",
+      NOTIFICATION
+    );
 
-    expect(dependencies.tokenStore.findByUserId).toHaveBeenCalledWith("user-1");
-    expect(dependencies.pushSender.send).not.toHaveBeenCalled();
+    expect(mocks.findPushTokensByUserId).toHaveBeenCalledWith(db, "user-1");
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("ユーザーの全 token へ通知をまとめて送る", async () => {
     const otherToken = "ExponentPushToken[token-2]";
+    givenTokens([TOKEN, otherToken]);
     const send = vi.fn().mockResolvedValue([
       { status: "ok", id: "ticket-1" },
       { status: "ok", id: "ticket-2" },
     ]);
-    const dependencies = createDependencies({
-      tokens: [TOKEN, otherToken],
-      send,
-    });
-    const service = new PushNotificationsService(dependencies);
 
-    await service.sendToUser("user-1", NOTIFICATION);
+    await sendPushNotificationToUser(
+      { db, pushClient: { send } },
+      "user-1",
+      NOTIFICATION
+    );
 
     expect(send).toHaveBeenCalledWith([
       { to: TOKEN, ...NOTIFICATION },
       { to: otherToken, ...NOTIFICATION },
     ]);
-    expect(dependencies.tokenStore.deleteByToken).not.toHaveBeenCalled();
+    expect(mocks.deletePushToken).not.toHaveBeenCalled();
   });
 
   it("DeviceNotRegistered のチケットに対応する token を削除する", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const dependencies = createDependencies({
-      send: vi
-        .fn()
-        .mockResolvedValue([
-          { status: "error", details: { error: "DeviceNotRegistered" } },
-        ]),
-    });
-    const service = new PushNotificationsService(dependencies);
+    const send = vi
+      .fn()
+      .mockResolvedValue([
+        { status: "error", details: { error: "DeviceNotRegistered" } },
+      ]);
 
-    await service.sendToUser("user-1", NOTIFICATION);
+    await sendPushNotificationToUser(
+      { db, pushClient: { send } },
+      "user-1",
+      NOTIFICATION
+    );
 
-    expect(dependencies.tokenStore.deleteByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mocks.deletePushToken).toHaveBeenCalledWith(db, TOKEN);
   });
 
   it("DeviceNotRegistered 以外のエラーは記録のみで token を削除しない", async () => {
     const logError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    const dependencies = createDependencies({
-      send: vi
-        .fn()
-        .mockResolvedValue([
-          { status: "error", details: { error: "MessageTooBig" } },
-        ]),
-    });
-    const service = new PushNotificationsService(dependencies);
+    const send = vi
+      .fn()
+      .mockResolvedValue([
+        { status: "error", details: { error: "MessageTooBig" } },
+      ]);
 
-    await service.sendToUser("user-1", NOTIFICATION);
+    await sendPushNotificationToUser(
+      { db, pushClient: { send } },
+      "user-1",
+      NOTIFICATION
+    );
 
     expect(logError).toHaveBeenCalled();
-    expect(dependencies.tokenStore.deleteByToken).not.toHaveBeenCalled();
+    expect(mocks.deletePushToken).not.toHaveBeenCalled();
   });
 
   it("送信リクエストが失敗しても記録して正常終了する", async () => {
     const logError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    const dependencies = createDependencies({
-      send: vi.fn().mockRejectedValue(new Error("upstream unavailable")),
-    });
-    const service = new PushNotificationsService(dependencies);
+    const send = vi.fn().mockRejectedValue(new Error("upstream unavailable"));
 
     await expect(
-      service.sendToUser("user-1", NOTIFICATION)
+      sendPushNotificationToUser(
+        { db, pushClient: { send } },
+        "user-1",
+        NOTIFICATION
+      )
     ).resolves.toBeUndefined();
     expect(logError).toHaveBeenCalled();
   });

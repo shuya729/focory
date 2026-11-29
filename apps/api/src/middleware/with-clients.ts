@@ -9,7 +9,7 @@ export interface ClientsVariables {
   redis: RedisClient;
 }
 
-const withClients = createMiddleware<{
+export const withClients = createMiddleware<{
   Bindings: CloudflareBindings;
   Variables: ClientsVariables;
 }>(async (c, next) => {
@@ -21,5 +21,3 @@ const withClients = createMiddleware<{
   c.set("redis", redis);
   await next();
 });
-
-export default withClients;

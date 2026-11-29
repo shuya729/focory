@@ -4,14 +4,13 @@ Focory のバックエンド API です。Cloudflare Workers + Hono で実装し
 
 ## アーキテクチャパターン
 
-### 1. レイヤー分離（Route / Service / Repository / Schema）
+### 1. 機能ごとの関数モジュール（Route / Service / Repository / Schema）
 
-`src/features/<domain>` は以下の責務分離を前提にしています。
+`src/features/<domain>` は以下の責務で分けています。Hono の推奨に従い、クラスの service / repository や Rails 風の controller は作りません。
 
 - `route.ts`: ルーティング定義、認証・バリデーションの合成、HTTP入出力
-- `service.ts`: ユースケース実装（ビジネスロジック）、必須の依存注入
-- `types.ts`: 内部の入力・結果・依存の契約
-- `repository.ts`: DBアクセス（Drizzle）
+- `repository.ts`: DBアクセス（Drizzle）を関数で実装
+- `service.ts`: 外部サービスをまたぐユースケース（例: メッセージ生成と通知）。必要なドメインにだけ置く
 - `schemas.ts`: リクエスト/レスポンスの Zod スキーマ
 
 処理フロー:
@@ -19,12 +18,12 @@ Focory のバックエンド API です。Cloudflare Workers + Hono で実装し
 ```text
 Request
   -> route.ts (validateRequest / middleware / describeRoute)
-  -> service.ts (use case)
+  -> service.ts (use case, 必要な場合のみ)
   -> repository.ts (DB access)
   -> Response (typed by schemas.ts)
 ```
 
-service は Hono / Drizzle / 具体的な外部クライアントに依存せず、`types.ts` の契約だけを利用します。具体的な依存は route で組み立てます。Messages の Repository・LLM クライアント・通知サービスも route で明示的に組み立てます。import の向きは `features -> lib` の一方向です。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
+LLM クライアントや Expo Push クライアントなどの依存は route で組み立て、service 関数の第1引数で渡します。import の向きは `features -> lib` の一方向です。HTTP レスポンスの包みと日付の ISO 8601 文字列への変換は route が担当します。
 
 ### 2. リクエストスコープ DI（withClients）
 
@@ -85,8 +84,8 @@ apps/api
 │   ├── features                # 機能モジュール
 │   │   ├── <domain>
 │   │   │   ├── route.ts        # ルーティング
-│   │   │   ├── service.ts      # サービス
-│   │   │   ├── repository.ts   # リポジトリ
+│   │   │   ├── service.ts      # ユースケース（必要な場合のみ）
+│   │   │   ├── repository.ts   # DB アクセス関数
 │   │   │   ├── schemas.ts      # スキーマ
 │   │   │   ├── types.ts        # 型定義
 │   │   │   ├── utils.ts        # ユーティリティ
@@ -94,10 +93,8 @@ apps/api
 │   │   └── ...                 # その他の機能
 │   ├── middleware              # 認証・依存注入ミドルウェア
 │   ├── lib                     # DB/Auth/Redis/LLM/Expo Push クライアント
-│   ├── schemas                 # 共有スキーマ
-│   ├── types                   # 共有型
-│   ├── utils                   # 共有ユーティリティ
-│   └── constants               # 共有定数
+│   ├── schemas                 # 共有スキーマ（エラーレスポンス）
+│   └── errors.ts               # HTTP ステータスへ変換するエラー
 ├── scripts/
 │   └── gen-openapi.ts          # OpenAPI 生成
 ├── test/                       # route/service/repository/middleware テスト
@@ -259,11 +256,10 @@ pnpm -F api gen-openapi
 
 ## 新規ドメイン追加の基本手順
 
-1. `types.ts` で内部の入力・結果・依存の契約を定義
-2. `schemas.ts` で HTTP 入出力スキーマを定義
-3. `repository.ts` で契約に従い、データアクセスを実装
-4. `service.ts` で契約を注入し、ユースケースを実装
-5. `route.ts` で依存を組み立て、ミドルウェア・バリデーション・公開レスポンスを接続
-6. `src/index.ts` に `app.route(...)` を追加
-7. `test/features/<new-domain>/*.test.ts` を追加
-8. `pnpm -F api gen-openapi` で仕様更新
+1. `schemas.ts` で HTTP 入出力スキーマを定義
+2. `repository.ts` でデータアクセスの関数を実装
+3. 外部サービスをまたぐ処理があれば `service.ts` にユースケースの関数を実装
+4. `route.ts` で依存を組み立て、ミドルウェア・バリデーション・公開レスポンスを接続
+5. `src/index.ts` に `app.route(...)` を追加
+6. `test/features/<new-domain>/*.test.ts` を追加
+7. `pnpm -F api gen-openapi` で仕様更新

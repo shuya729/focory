@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DrizzleContactsRepository } from "../src/features/contacts/repository";
 import app from "../src/index";
 
+const mocks = vi.hoisted(() => ({ insertContact: vi.fn() }));
+vi.mock("../src/features/contacts/repository", () => ({
+  insertContact: mocks.insertContact,
+}));
 vi.mock("../src/lib/db/client", () => ({ createDb: vi.fn(() => ({})) }));
 vi.mock("../src/lib/redis/client", () => ({ createRedis: vi.fn(() => ({})) }));
 vi.mock("../src/lib/auth/client", () => ({
@@ -25,7 +28,7 @@ describe("API アプリの組み立て", () => {
 
   it("実際のアプリに共通エラーハンドラーが登録されている", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(DrizzleContactsRepository.prototype, "create").mockRejectedValue(
+    mocks.insertContact.mockRejectedValue(
       new Error("private database details")
     );
     const response = await app.request(

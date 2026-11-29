@@ -1,7 +1,7 @@
 import type { ValidationTargets } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { validator } from "hono-openapi";
 import type z from "zod";
-import { ValidationError } from "../errors";
 
 export const validateRequest = <
   Schema extends z.ZodType,
@@ -12,6 +12,6 @@ export const validateRequest = <
 ) =>
   validator(target, schema, (result) => {
     if (!result.success) {
-      throw new ValidationError("Invalid request");
+      throw new HTTPException(400, { message: "Invalid request" });
     }
   });

@@ -1,12 +1,15 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfigurationError, TextGenerationError } from "../../../src/errors";
-import { DrizzleMessagesRepository } from "../../../src/features/messages/repository";
+import { TextGenerationError } from "../../../src/errors";
 import messagesRoute from "../../../src/features/messages/route";
 import { postMessageResponseSchema } from "../../../src/features/messages/schemas";
-import { MessagesService } from "../../../src/features/messages/service";
 import { LlmClient } from "../../../src/lib/llm/client";
 import { handleError } from "../../../src/middleware/handle-error";
+
+const mocks = vi.hoisted(() => ({ insertMessage: vi.fn() }));
+vi.mock("../../../src/features/messages/repository", () => ({
+  insertMessage: mocks.insertMessage,
+}));
 
 const evalScript = vi.fn();
 
@@ -62,7 +65,7 @@ describe("POST /v1/messages", () => {
   });
 
   it("不正な body なら 400 を返す", async () => {
-    const createMessage = vi.spyOn(MessagesService.prototype, "createMessage");
+    const generateText = vi.spyOn(LlmClient.prototype, "generateText");
 
     const response = await app.request(
       "/v1/messages",
@@ -86,12 +89,15 @@ describe("POST /v1/messages", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Invalid request",
     });
-    expect(createMessage).not.toHaveBeenCalled();
+    expect(generateText).not.toHaveBeenCalled();
     expect(evalScript).not.toHaveBeenCalled();
   });
 
-  it("妥当な body なら service の結果を返す", async () => {
-    vi.spyOn(MessagesService.prototype, "createMessage").mockResolvedValue({
+  it("妥当な body なら生成して保存したメッセージを返す", async () => {
+    vi.spyOn(LlmClient.prototype, "generateText").mockResolvedValue(
+      "よく進みました。この流れをそのまま次の一手につなげましょう。"
+    );
+    mocks.insertMessage.mockResolvedValue({
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
       timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
       type: "finish",
@@ -170,15 +176,10 @@ describe("POST /v1/messages", () => {
       502,
       "Failed to generate message",
     ],
-    [
-      new ConfigurationError("LLM is not configured"),
-      500,
-      "Internal server error",
-    ],
+    [new Error("LLM is not configured"), 500, "Internal server error"],
   ])("生成エラーを共通ハンドラーが HTTP %i へ変換する", async (error, status, message) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(LlmClient.prototype, "generateText").mockRejectedValue(error);
-    const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");
     const response = await app.request(
       "/v1/messages",
       {
@@ -196,24 +197,18 @@ describe("POST /v1/messages", () => {
     );
     expect(response.status).toBe(status);
     await expect(response.json()).resolves.toEqual({ error: message });
-    expect(create).not.toHaveBeenCalled();
+    expect(mocks.insertMessage).not.toHaveBeenCalled();
     expect(evalScript).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    [undefined, 500, "Internal server error"],
-    [new Error("private database details"), 500, "Internal server error"],
-  ])("保存失敗を共通ハンドラーが 500 へ変換する", async (result, status, message) => {
+  it("保存失敗を共通ハンドラーが 500 へ変換する", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(LlmClient.prototype, "generateText").mockResolvedValue(
       "生成したメッセージ"
     );
-    const create = vi.spyOn(DrizzleMessagesRepository.prototype, "create");
-    if (result instanceof Error) {
-      create.mockRejectedValue(result);
-    } else {
-      create.mockResolvedValue(result);
-    }
+    mocks.insertMessage.mockRejectedValue(
+      new Error("private database details")
+    );
     const response = await app.request(
       "/v1/messages",
       {
@@ -229,8 +224,10 @@ describe("POST /v1/messages", () => {
       },
       env
     );
-    expect(response.status).toBe(status);
-    await expect(response.json()).resolves.toEqual({ error: message });
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({
+      error: "Internal server error",
+    });
   });
   it.each([
     {
@@ -256,7 +253,7 @@ describe("POST /v1/messages", () => {
     } else {
       evalScript.mockResolvedValue(result);
     }
-    const createMessage = vi.spyOn(MessagesService.prototype, "createMessage");
+    const generateText = vi.spyOn(LlmClient.prototype, "generateText");
     const response = await app.request(
       "/v1/messages",
       {
@@ -274,7 +271,7 @@ describe("POST /v1/messages", () => {
     );
     expect(response.status).toBe(status);
     await expect(response.json()).resolves.toEqual({ error: message });
-    expect(createMessage).not.toHaveBeenCalled();
+    expect(generateText).not.toHaveBeenCalled();
     expect(evalScript).toHaveBeenCalledWith(
       expect.any(String),
       expect.arrayContaining([expect.stringContaining(":user-1:")]),

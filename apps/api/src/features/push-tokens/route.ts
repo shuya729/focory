@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
-import requireAuth, {
+import {
   type RequireAuthVariables,
+  requireAuth,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
-import { errorResponseSchema } from "../../schemas/error";
-import { DrizzlePushTokensRepository } from "./repository";
+import { errorResponse } from "../../schemas/error";
+import { upsertPushToken } from "./repository";
 import {
   postPushTokenJsonSchema,
   postPushTokenResponseSchema,
 } from "./schemas";
-import { PushTokensService } from "./service";
 
 const app = new Hono<{
   Variables: RequireAuthVariables;
@@ -29,41 +29,20 @@ const app = new Hono<{
           },
         },
       },
-      400: {
-        description: "リクエスト不正",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      401: {
-        description: "未認証",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
-      500: {
-        description: "サーバーエラー",
-        content: {
-          "application/json": {
-            schema: resolver(errorResponseSchema),
-          },
-        },
-      },
+      400: errorResponse("リクエスト不正"),
+      401: errorResponse("未認証"),
+      500: errorResponse("サーバーエラー"),
     },
   }),
   requireAuth,
   validateRequest("json", postPushTokenJsonSchema),
   async (c) => {
-    const db = c.get("db");
-    const userId = c.get("userId");
-    const json = c.req.valid("json");
-    const service = new PushTokensService(new DrizzlePushTokensRepository(db));
-    const pushToken = await service.savePushToken(userId, json);
-    return c.json({ data: { pushToken: { token: pushToken.token } } });
+    const pushToken = await upsertPushToken(
+      c.get("db"),
+      c.get("userId"),
+      c.req.valid("json").token
+    );
+    return c.json({ data: { pushToken } });
   }
 );
 

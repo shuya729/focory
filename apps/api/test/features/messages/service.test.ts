@@ -1,209 +1,122 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  ConfigurationError,
-  SaveFailedError,
-  TextGenerationError,
-} from "../../../src/errors";
-import { MessagesService } from "../../../src/features/messages/service";
+import { describe, expect, it, vi } from "vitest";
+import { TextGenerationError } from "../../../src/errors";
+import { createMessage } from "../../../src/features/messages/service";
+import type { CreateMessageInput } from "../../../src/features/messages/types";
+import type { DbClient } from "../../../src/lib/db/client";
 
-describe("MessagesService", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+const mocks = vi.hoisted(() => ({
+  insertMessage: vi.fn(),
+  sendPushNotificationToUser: vi.fn(),
+}));
+vi.mock("../../../src/features/messages/repository", () => ({
+  insertMessage: mocks.insertMessage,
+}));
+vi.mock("../../../src/features/push-notifications/service", () => ({
+  sendPushNotificationToUser: mocks.sendPushNotificationToUser,
+}));
 
-  it("finish メッセージを生成して保存する", async () => {
-    const generateText = vi
-      .fn()
-      .mockResolvedValue(
-        "「よく進みました。この流れをそのまま次の一手につなげましょう。」"
-      );
-    const sendToUser = vi.fn();
-    const create = vi.fn().mockResolvedValue({
-      id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-      type: "finish" as const,
-      behavior: "supporter" as const,
-      content: "よく進みました。この流れをそのまま次の一手につなげましょう。",
-      objective: "開発を進める",
-      purpose: "デモ準備",
-      durationSec: 1500,
-      elapsedSec: 1500,
-      createdAt: new Date("2026-01-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    });
-    const service = new MessagesService({
-      textGenerator: { generateText },
-      pushNotifier: { sendToUser },
-      repository: { create },
-    });
+const db = {} as DbClient;
+const pushClient = { send: vi.fn() };
+const INPUT: CreateMessageInput = {
+  timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+  type: "stop",
+  behavior: "supporter",
+  objective: null,
+  purpose: null,
+  durationSec: 600,
+  elapsedSec: 300,
+};
 
-    const result = await service.createMessage("user-1", {
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+const createDependencies = (generatedText: string) => ({
+  db,
+  pushClient,
+  llmClient: { generateText: vi.fn().mockResolvedValue(generatedText) },
+});
+
+describe("createMessage", () => {
+  it("引用符を除いたメッセージを生成して保存する", async () => {
+    const content =
+      "よく進みました。この流れをそのまま次の一手につなげましょう。";
+    const dependencies = createDependencies(`「${content}」`);
+    mocks.insertMessage.mockResolvedValue({ content, type: "finish" });
+
+    const result = await createMessage(dependencies, "user-1", {
+      ...INPUT,
       type: "finish",
-      behavior: "supporter",
       objective: "開発を進める",
       purpose: "デモ準備",
-      durationSec: 1500,
-      elapsedSec: 1500,
     });
 
-    expect(generateText).toHaveBeenCalledTimes(1);
-    const prompt = generateText.mock.calls[0]?.[0] as string;
+    const prompt = dependencies.llmClient.generateText.mock.calls[0]?.[0];
     expect(prompt).toContain("# 役割");
     expect(prompt).toContain("# キャラクター");
-    expect(prompt).toContain("# 今回の入力");
     expect(prompt).toContain("objective: 開発を進める");
     expect(prompt).toContain("purpose: デモ準備");
-    expect(create).toHaveBeenCalledWith({
-      userId: "user-1",
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+    expect(mocks.insertMessage).toHaveBeenCalledWith(db, {
+      ...INPUT,
       type: "finish",
-      behavior: "supporter",
-      content: "よく進みました。この流れをそのまま次の一手につなげましょう。",
       objective: "開発を進める",
       purpose: "デモ準備",
-      durationSec: 1500,
-      elapsedSec: 1500,
+      userId: "user-1",
+      content,
     });
-    expect(sendToUser).not.toHaveBeenCalled();
-    expect(result.type).toBe("finish");
+    expect(result).toEqual({ content, type: "finish" });
   });
 
   it("stop メッセージなら保存後に push 通知を送る", async () => {
     const content = "少し区切れました。次は5分だけでも戻ってみましょう。";
-    const generateText = vi.fn().mockResolvedValue(content);
-    const sendToUser = vi.fn();
-    const create = vi.fn().mockResolvedValue({
-      id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-      type: "stop" as const,
-      behavior: "rival" as const,
-      content,
-      objective: "開発を進める",
-      purpose: "デモ準備",
-      durationSec: 1500,
-      elapsedSec: 900,
-      createdAt: new Date("2026-01-01T00:00:00.000Z"),
-      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    });
-    const service = new MessagesService({
-      textGenerator: { generateText },
-      pushNotifier: { sendToUser },
-      repository: { create },
-    });
+    mocks.insertMessage.mockResolvedValue({ content });
 
-    await service.createMessage("user-1", {
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-      type: "stop",
-      behavior: "rival",
-      objective: "開発を進める",
-      purpose: "デモ準備",
-      durationSec: 1500,
-      elapsedSec: 900,
-    });
+    await createMessage(createDependencies(content), "user-1", INPUT);
 
-    expect(sendToUser).toHaveBeenCalledWith("user-1", {
-      title: "Focory",
-      body: content,
-    });
+    expect(mocks.sendPushNotificationToUser).toHaveBeenCalledWith(
+      { db, pushClient },
+      "user-1",
+      { title: "Focory", body: content }
+    );
   });
+
   it.each([
     "start",
     "restart",
     "finish",
   ] as const)("%s では通知を送らない", async (type) => {
-    const create = vi
-      .fn()
-      .mockResolvedValue({ content: "生成したメッセージ", type });
-    const sendToUser = vi.fn();
-    const service = new MessagesService({
-      repository: { create },
-      textGenerator: {
-        generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
-      },
-      pushNotifier: { sendToUser },
-    });
-    await service.createMessage("user-1", {
-      timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
+    mocks.insertMessage.mockResolvedValue({ content: "生成したメッセージ" });
+
+    await createMessage(createDependencies("生成したメッセージ"), "user-1", {
+      ...INPUT,
       type,
-      behavior: "supporter",
-      objective: null,
-      purpose: null,
-      durationSec: 600,
-      elapsedSec: 300,
     });
-    expect(sendToUser).not.toHaveBeenCalled();
+
+    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
   });
 
   it("空の生成結果なら保存も通知もしない", async () => {
-    const create = vi.fn();
-    const sendToUser = vi.fn();
-    const service = new MessagesService({
-      repository: { create },
-      textGenerator: { generateText: vi.fn().mockResolvedValue("「 」") },
-      pushNotifier: { sendToUser },
-    });
     await expect(
-      service.createMessage("user-1", {
-        timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-        type: "stop",
-        behavior: "supporter",
-        objective: null,
-        purpose: null,
-        durationSec: 600,
-        elapsedSec: 300,
-      })
+      createMessage(createDependencies("「 」"), "user-1", INPUT)
     ).rejects.toBeInstanceOf(TextGenerationError);
-    expect(create).not.toHaveBeenCalled();
-    expect(sendToUser).not.toHaveBeenCalled();
+    expect(mocks.insertMessage).not.toHaveBeenCalled();
+    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
   });
 
-  it("保存結果がない場合は通知を送らない", async () => {
-    const sendToUser = vi.fn();
-    const service = new MessagesService({
-      repository: { create: vi.fn().mockResolvedValue(undefined) },
-      textGenerator: {
-        generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
-      },
-      pushNotifier: { sendToUser },
-    });
-    await expect(
-      service.createMessage("user-1", {
-        timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-        type: "stop",
-        behavior: "supporter",
-        objective: null,
-        purpose: null,
-        durationSec: 600,
-        elapsedSec: 300,
-      })
-    ).rejects.toBeInstanceOf(SaveFailedError);
-    expect(sendToUser).not.toHaveBeenCalled();
-  });
+  it("保存に失敗したら通知を送らない", async () => {
+    const cause = new Error("Database unavailable");
+    mocks.insertMessage.mockRejectedValue(cause);
 
-  it("通知設定不足は保存後でも呼び出し元へ伝播させる", async () => {
-    const cause = new ConfigurationError(
-      "Expo push notification is not configured"
-    );
-    const create = vi.fn().mockResolvedValue({ content: "生成したメッセージ" });
-    const service = new MessagesService({
-      repository: { create },
-      textGenerator: {
-        generateText: vi.fn().mockResolvedValue("生成したメッセージ"),
-      },
-      pushNotifier: { sendToUser: vi.fn().mockRejectedValue(cause) },
-    });
     await expect(
-      service.createMessage("user-1", {
-        timerId: "018f7c31-0f58-7dc7-a7fb-70f802b6b902",
-        type: "stop",
-        behavior: "supporter",
-        objective: null,
-        purpose: null,
-        durationSec: 600,
-        elapsedSec: 300,
-      })
+      createMessage(createDependencies("生成したメッセージ"), "user-1", INPUT)
     ).rejects.toBe(cause);
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
+  });
+
+  it("通知の失敗は保存後でも呼び出し元へ伝播させる", async () => {
+    const cause = new Error("Expo push notification is not configured");
+    mocks.insertMessage.mockResolvedValue({ content: "生成したメッセージ" });
+    mocks.sendPushNotificationToUser.mockRejectedValue(cause);
+
+    await expect(
+      createMessage(createDependencies("生成したメッセージ"), "user-1", INPUT)
+    ).rejects.toBe(cause);
+    expect(mocks.insertMessage).toHaveBeenCalledTimes(1);
   });
 });

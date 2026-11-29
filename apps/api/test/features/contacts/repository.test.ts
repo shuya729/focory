@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { DrizzleContactsRepository } from "../../../src/features/contacts/repository";
+import { insertContact } from "../../../src/features/contacts/repository";
 import type { DbClient } from "../../../src/lib/db/client";
 import { contacts } from "../../../src/lib/db/schema";
 
-describe("DrizzleContactsRepository", () => {
+describe("insertContact", () => {
   it("contact を作成して返す", async () => {
     const storedContact = {
       id: "018f7c31-0f58-7dc7-a7fb-70f802b6b901",
@@ -20,11 +20,7 @@ describe("DrizzleContactsRepository", () => {
     const insert = vi.fn().mockReturnValue({
       values,
     });
-    const repository = new DrizzleContactsRepository({
-      insert,
-    } as unknown as DbClient);
-
-    const result = await repository.create({
+    const result = await insertContact({ insert } as unknown as DbClient, {
       name: storedContact.name,
       email: storedContact.email,
       content: storedContact.content,
@@ -37,5 +33,17 @@ describe("DrizzleContactsRepository", () => {
       content: storedContact.content,
     });
     expect(result).toEqual(storedContact);
+  });
+  it("行が返らなければ失敗する", async () => {
+    const db = {
+      insert: vi.fn().mockReturnValue({
+        values: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([]),
+        }),
+      }),
+    } as unknown as DbClient;
+    await expect(
+      insertContact(db, { name: "山田", email: null, content: "問い合わせ" })
+    ).rejects.toThrow("Expected the query to return a row");
   });
 });

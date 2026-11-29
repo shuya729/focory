@@ -1,11 +1,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  ConfigurationError,
-  SaveFailedError,
-  TextGenerationError,
-} from "../../src/errors";
+import { TextGenerationError } from "../../src/errors";
 import { handleError } from "../../src/middleware/handle-error";
 
 describe("handleError", () => {
@@ -21,16 +17,6 @@ describe("handleError", () => {
       }),
       status: 401,
       message: "Unauthorized",
-    },
-    {
-      error: new SaveFailedError("Failed to save contact"),
-      status: 500,
-      message: "Internal server error",
-    },
-    {
-      error: new ConfigurationError("LLM is not configured"),
-      status: 500,
-      message: "Internal server error",
     },
     {
       error: new TextGenerationError("Failed to generate text", {

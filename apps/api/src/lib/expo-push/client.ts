@@ -1,5 +1,3 @@
-import { ConfigurationError } from "../../errors";
-
 const EXPO_PUSH_HEADERS = {
   Accept: "application/json",
   "Accept-Encoding": "gzip, deflate",
@@ -33,7 +31,7 @@ export class ExpoPushClient {
 
   constructor(options: ExpoPushClientOptions) {
     if (!options.sendUrl) {
-      throw new ConfigurationError("Expo push notification is not configured");
+      throw new Error("Expo push notification is not configured");
     }
     this.sendUrl = options.sendUrl;
   }
@@ -47,17 +45,15 @@ export class ExpoPushClient {
     const result = (await response.json()) as ExpoPushSendResponse;
 
     if (!response.ok) {
-      throw new ExpoPushError("Expo push request failed", {
+      throw new Error("Expo push request failed", {
         cause: result.errors,
       });
     }
     if (result.data?.length !== messages.length) {
-      throw new ExpoPushError(
+      throw new Error(
         "Expo push response did not include a ticket for every message"
       );
     }
     return result.data;
   }
 }
-
-export class ExpoPushError extends Error {}

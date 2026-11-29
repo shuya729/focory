@@ -6,62 +6,56 @@
 
 ### ディレクトリ・ファイル契約
 
-`src/features/<domain>` は次の責務分離を必須とする。
+`src/features/<domain>` は次の責務で分ける。
 
 - `route.ts`: ルーティング定義、ミドルウェア合成、HTTP 入出力
-- `service.ts`: ユースケース実装、アプリケーションルール
-- `types.ts`: ユースケースの入力・結果・依存の契約
-- `repository.ts`: Drizzle による永続化アクセス
-- `schemas.ts`: Zod スキーマ、`z.infer` 型
+- `repository.ts`: Drizzle による永続化アクセスを関数で書く（`insertContact(db, input)` など）
+- `service.ts`: 外部サービスの呼び出しや複数の永続化をまたぐユースケースがあるときだけ置き、関数で書く
+- `schemas.ts`: Zod スキーマ
+- `types.ts`: 複数ファイルで使う型。`z.infer` で済むものはスキーマから導く
 
-HTTP を公開しない・永続化しないドメインでは `route.ts` / `schemas.ts` / `repository.ts` を置かない（例: `push-notifications`）
+使わないファイルは置かない（例: `push-notifications` は `service.ts` だけ）。
+必要に応じて `utils.ts` / `constants.ts` を同ディレクトリへ追加する。
+複数ドメインで再利用が確定した時だけ `src/` 直下や `src/lib` へ移す。
 
-必要に応じて `utils.ts` / `constants.ts` を同ディレクトリへ追加
-複数ドメインで再利用が確定した時だけ `src/types` / `src/utils` / `src/constants` へ昇格
-
-外部サービス・インフラのクライアントは `src/lib/<name>/client.ts` に `XxxClient` として置く。`Service` は `features/` のアプリケーション層だけに使う
+外部サービス・インフラのクライアントは `src/lib/<name>/client.ts` に置く。
 
 ### 呼び出し順と依存方向
 
-実行時は `route -> service -> repository`。
+Hono の推奨に従い、Rails 風の controller やクラスの service / repository は作らない。
 
+- 実行時は `route -> (service ->) repository`。処理が保存だけなら route から repository を直接呼ぶ
 - import の向きは `features -> lib` の一方向。`lib/` から `features/` を import しない
-- service が使う依存の契約は使う側の `types.ts` に定義する。`lib/` のクライアントは契約を import せず、構造的に満たす
-
-- `route.ts` で具体的な依存を組み立てて service へ渡す。repository の操作は直接呼ばない
+- 外部クライアントなど差し替えたい依存は、関数の第1引数のオブジェクトで受け取る（例: `createMessage({ db, llmClient, pushClient }, userId, input)`）。route で組み立てて渡す
 - `repository.ts` に認証・認可・HTTP レスポンス整形を入れない
-- `service.ts` に Hono、Drizzle、具体的な外部クライアント、環境設定への依存を入れない
-- service の依存はコンストラクターで必須引数として注入する。デフォルト実装や依存プロパティの差し替え経路を設けない
-
-依存を一方向に固定することで、機能追加時の影響範囲とテスト対象を局所化
+- `service.ts` は Hono に依存しない
+- エントリー（`src/index.ts`）と `route.ts` だけ default export、それ以外は名前付き export
 
 ### route.ts
 
-- `describeRoute(...)` で OpenAPI 仕様を定義
+- `describeRoute(...)` で OpenAPI 仕様を定義し、エラーレスポンスは `errorResponse("説明")` で書く
 - `validateRequest("param" | "query" | "json", schema)` で入力検証
 - `requireAuth` / `optionalAuth` を宣言的に合成
-- ハンドラー内は「依存取得・組み立て -> `c.req.valid(...)` -> service 呼び出し -> 公開 DTO 整形 -> `c.json(...)`」
+- ハンドラー内は「`c.req.valid(...)` -> service / repository 呼び出し -> 公開 DTO 整形 -> `c.json(...)`」
 - 内部の Date は公開 DTO で ISO 8601 文字列へ変換する
 
 ### service.ts
 
-- service は HTTP に依存しない処理上のエラーを投げる。HTTP ステータスと公開メッセージへの変換は共通エラーハンドラーで行う
-- service はビジネスルールと内部の処理結果に集中し、`{ data: ... }` などの HTTP レスポンスを組み立てない
-- 1 メソッド 1 ユースケースを原則にし、ルート固有の分岐を持ち込まない
+- HTTP ステータスへの変換が必要な失敗だけ `src/errors.ts` のエラークラスで投げる。それ以外は `Error` を投げ、共通エラーハンドラーが 500 にする
+- `{ data: ... }` などの HTTP レスポンスを組み立てない
 
 ### repository.ts
 
 - DB アクセス以外の責務を持たせない
 - `select` では必要列を明示し、`select()` の無制限取得を避ける
 - DB 例外は共通エラーハンドラーへ伝播させる。HTTPException への変換や再 throw だけの try-catch を追加しない
-- 戻り値は内部の保存結果型を使い、HTTP レスポンススキーマの型に依存しない
-- 返却型は `Promise<T | undefined>` などで「見つからない可能性」を明示する
+- `insert … returning()` の1行は `takeFirstRow` で取り出す
 
 ### スキーマ駆動とレスポンス形を統一する
 
 - HTTP 入出力は `schemas.ts` で定義し、HTTP 層で `z.infer` 型を利用する。内部の入力・結果は `types.ts` で定義する
 - 成功レスポンスは `{ data: ... }` を基本とし、一覧系は `{ meta: { limit, total, nextCursor } }` を併設する
-- 失敗レスポンスは `errorResponseSchema` に合わせる
+- 失敗レスポンスは `errorResponseSchema` に合わせ、入力検証の失敗は `HTTPException(400)` で返す
 
 ### OpenAPI と実装を同時更新する
 
@@ -72,9 +66,11 @@ HTTP を公開しない・永続化しないドメインでは `route.ts` / `sch
 新規ドメイン追加時は、最低でも以下を追加
 
 - `test/features/<domain>/route.test.ts`
-- `test/features/<domain>/service.test.ts`
 - `test/features/<domain>/repository.test.ts`
 - `test/features/<domain>/schemas.test.ts`
+- `service.ts` を置いた場合は `test/features/<domain>/service.test.ts`
+
+依存するモジュールは `vi.mock` で差し替える。
 
 ミドルウェア追加・変更時は `test/middleware/*.test.ts` を必ず追加し、`test/helpers` の既存テストヘルパーを優先利用
 
@@ -101,70 +97,25 @@ DELETE /api/markets/:id             # リソースの削除
 GET /api/markets?status=active&sort=volume&limit=20&offset=0
 ```
 
-### リポジトリパターン
+### リポジトリとサービス
 
 ```typescript
-// データアクセスロジックの抽象化
-interface MarketRepository {
-  findAll(filters?: MarketFilters): Promise<Market[]>
-  findById(id: string): Promise<Market | null>
-  create(data: CreateMarketDto): Promise<Market>
-  update(id: string, data: UpdateMarketDto): Promise<Market>
-  delete(id: string): Promise<void>
+// repository.ts: DB アクセスだけを関数で書く
+export async function insertMarket(db: DbClient, market: NewMarket) {
+  const rows = await db.insert(markets).values(market).returning({
+    id: markets.id,
+    name: markets.name,
+  })
+  return takeFirstRow(rows)
 }
 
-class DrizzleMarketRepository implements MarketRepository {
-  db: PostgresJsDatabase;
-  constructor(db: PostgresJsDatabase) {
-    this.db = db;
-  }
-
-  async findAll(filters?: MarketFilters): Promise<Market[]> {
-    const where = filters?.status ? eq(markets.status, filters.status) : undefined
-
-    const rows = await this.db
-      .select()
-      .from(markets)
-      .where(where)
-      .orderBy(asc(markets.id))
-      .limit(filters?.limit ?? 20)
-
-    return rows
-  }
-
-  // その他のメソッド...
-}
-```
-
-### サービスレイヤーパターン
-
-```typescript
-// ビジネスロジックをデータアクセスから分離
-class MarketService {
-  private readonly marketRepo: MarketRepository;
-  constructor(marketRepo: MarketRepository) {
-    this.marketRepo = marketRepo;
-  }
-
-  async searchMarkets(query: string, limit: number = 10): Promise<Market[]> {
-    // ビジネスロジック
-    const embedding = await generateEmbedding(query)
-    const results = await this.vectorSearch(embedding, limit)
-
-    // 完全なデータを取得
-    const markets = await this.marketRepo.findByIds(results.map(r => r.id))
-
-    // 類似度でソート
-    return markets.sort((a, b) => {
-      const scoreA = results.find(r => r.id === a.id)?.score || 0
-      const scoreB = results.find(r => r.id === b.id)?.score || 0
-      return scoreA - scoreB
-    })
-  }
-
-  private async vectorSearch(embedding: number[], limit: number) {
-    // ベクトル検索の実装
-  }
+// service.ts: 外部サービスをまたぐユースケースだけ置き、依存は引数で受け取る
+export async function createMarket(
+  { db, llmClient }: { db: DbClient; llmClient: Pick<LlmClient, "generateText"> },
+  input: CreateMarketInput
+) {
+  const description = await llmClient.generateText(buildPrompt(input))
+  return await insertMarket(db, { ...input, description })
 }
 ```
 
@@ -237,7 +188,7 @@ app.put(
   async (c) => {
     const authId = c.get("authId");
     const input = c.req.valid("json");
-    const result = await service.putMe(authId, input);
+    const result = await updateMe(c.get("db"), authId, input);
     return c.json({ data: result });
   }
 );
@@ -308,46 +259,6 @@ async function createMarketWithPosition(
 ```
 
 ## キャッシング戦略
-
-### Redisキャッシングレイヤー
-
-```typescript
-class CachedMarketRepository implements MarketRepository {
-  baseRepo: DrizzleMarketRepository;
-  redis: Redis;
-  constructor(
-    db: PostgresJsDatabase,
-    redis: Redis
-  ) {
-    this.baseRepo = new DrizzleMarketRepository(db);
-    this.redis = redis;
-  }
-
-  async findById(id: string): Promise<Market | undefined> {
-    const cacheKey = `market:${id}`
-
-    // キャッシュを試す
-    const cached = await this.redis.get<Market>(cacheKey)
-    if (cached) {
-      return cached
-    }
-
-    // キャッシュミス - DBから取得
-    const market = await this.baseRepo.findById(id);
-
-    if (market) {
-      // 5分間キャッシュ
-      await this.redis.set(cacheKey, market, { ex: 300 });
-    }
-
-    return market
-  }
-
-  async invalidateCache(id: string): Promise<void> {
-    await this.redis.del(`market:${id}`)
-  }
-}
-```
 
 ### Cache-Asideパターン
 

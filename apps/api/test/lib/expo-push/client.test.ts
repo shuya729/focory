@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConfigurationError } from "../../../src/errors";
-import {
-  ExpoPushClient,
-  ExpoPushError,
-} from "../../../src/lib/expo-push/client";
+import { ExpoPushClient } from "../../../src/lib/expo-push/client";
 
 const SEND_URL = "https://example.com/push/send";
 const MESSAGE = {
@@ -30,7 +26,7 @@ describe("ExpoPushClient", () => {
 
   it("送信 URL が未設定なら生成時に設定エラーを投げる", () => {
     expect(() => new ExpoPushClient({ sendUrl: "" })).toThrow(
-      ConfigurationError
+      "Expo push notification is not configured"
     );
   });
 
@@ -53,17 +49,21 @@ describe("ExpoPushClient", () => {
     expect(result).toEqual(tickets);
   });
 
-  it("HTTP エラーなら ExpoPushError を投げる", async () => {
+  it("HTTP エラーなら送信失敗を投げる", async () => {
     stubFetchResponse({ errors: [{ message: "upstream unavailable" }] }, 503);
     const client = new ExpoPushClient({ sendUrl: SEND_URL });
 
-    await expect(client.send([MESSAGE])).rejects.toBeInstanceOf(ExpoPushError);
+    await expect(client.send([MESSAGE])).rejects.toThrow(
+      "Expo push request failed"
+    );
   });
 
-  it("チケット数がメッセージ数と一致しなければ ExpoPushError を投げる", async () => {
+  it("チケット数がメッセージ数と一致しなければ送信失敗を投げる", async () => {
     stubFetchResponse({ data: [] });
     const client = new ExpoPushClient({ sendUrl: SEND_URL });
 
-    await expect(client.send([MESSAGE])).rejects.toBeInstanceOf(ExpoPushError);
+    await expect(client.send([MESSAGE])).rejects.toThrow(
+      "Expo push response did not include a ticket for every message"
+    );
   });
 });

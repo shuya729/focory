@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { anonymous } from "better-auth/plugins";
 import { v7 } from "uuid";
 import type { DbClient } from "../db/client";
-import schema from "../db/schema";
+import { authSchema } from "../db/schema";
 import type { RedisClient } from "../redis/client";
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
@@ -26,7 +26,7 @@ export const createAuth = (
       },
     },
     database: drizzleAdapter(db, {
-      schema,
+      schema: authSchema,
       provider: "pg",
       usePlural: true,
     }),
