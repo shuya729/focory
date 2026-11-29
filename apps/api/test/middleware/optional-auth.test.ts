@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import optionalAuth, {
+import {
   type OptionalAuthVariables,
+  optionalAuth,
 } from "../../src/middleware/optional-auth";
 
 const createApp = (session: { user: { id: string } } | null) => {

@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
-import requireAuth, {
+import {
   type RequireAuthVariables,
+  requireAuth,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponse } from "../../schemas/error";

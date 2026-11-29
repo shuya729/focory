@@ -6,7 +6,7 @@ export interface RequireAuthVariables extends ClientsVariables {
   userId: string;
 }
 
-const requireAuth = createMiddleware<{
+export const requireAuth = createMiddleware<{
   Variables: RequireAuthVariables;
 }>(async (c, next) => {
   const session = await c.get("auth").api.getSession({
@@ -18,5 +18,3 @@ const requireAuth = createMiddleware<{
   c.set("userId", session.user.id);
   await next();
 });
-
-export default requireAuth;

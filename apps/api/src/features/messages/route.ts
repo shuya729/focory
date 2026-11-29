@@ -3,8 +3,9 @@ import { describeRoute, resolver } from "hono-openapi";
 import { ExpoPushClient } from "../../lib/expo-push/client";
 import { LlmClient } from "../../lib/llm/client";
 import { createRateLimit } from "../../middleware/rate-limit";
-import requireAuth, {
+import {
   type RequireAuthVariables,
+  requireAuth,
 } from "../../middleware/require-auth";
 import { validateRequest } from "../../middleware/validate-request";
 import { errorResponse } from "../../schemas/error";
