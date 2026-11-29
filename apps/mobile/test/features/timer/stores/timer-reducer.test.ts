@@ -118,6 +118,11 @@ describe("開始と一時停止", () => {
       })
     ).toBe(zero);
   });
+  it("終了予定時刻を過ぎてからの一時停止は完了状態にする", () => {
+    expect(
+      timerReducer(running, { type: "paused", now: running.endsAt + 100 })
+    ).toEqual(finished);
+  });
   it("一時停止時の残り時間は終了予定時刻と現在時刻から計算する", () => {
     expect(
       timerReducer(running, { type: "paused", now: NOW + 150_000 })
@@ -150,8 +155,20 @@ describe("経過と完了", () => {
       running
     );
   });
-  it("完了すると完了状態になる", () => {
-    expect(timerReducer(running, { type: "finished" })).toEqual(finished);
+  it("tick で残り時間が 0 秒になると完了状態になる", () => {
+    expect(
+      timerReducer(running, { type: "ticked", now: running.endsAt })
+    ).toEqual(finished);
+  });
+  it("完了の保存に失敗した後の tick では完了状態にしない", () => {
+    const failed: TimerState = {
+      ...running,
+      hasFinishFailed: true,
+      remainingSeconds: 0,
+    };
+    expect(timerReducer(failed, { type: "ticked", now: running.endsAt })).toBe(
+      failed
+    );
   });
   it("完了の保存に失敗したら実行中のまま失敗を記録する", () => {
     expect(timerReducer(running, { type: "finishFailed" })).toEqual({

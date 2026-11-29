@@ -204,6 +204,33 @@ it("完了の保存に失敗したら完了扱いにせず、自動で再試行�
   expect(timer()).toMatchObject({ status: "running", hasFinishFailed: true });
   expect(mocks.toast).toHaveBeenCalledWith("タイマーの完了処理に失敗しました");
 });
+it("終了予定時刻を過ぎてからの一時停止は、一時停止せず予定終了時刻で完了を保存する", () => {
+  setDurationSetting(1);
+  restoreAndStart();
+  vi.setSystemTime(NOW.getTime() + 1100);
+  actions().pause();
+  expect(mocks.pauseSession).not.toHaveBeenCalled();
+  expect(mocks.finishSession).toHaveBeenCalledExactlyOnceWith({
+    timerId: "timer",
+    archiveId: "archive",
+    durationSeconds: 1,
+    finishedAt: new Date(NOW.getTime() + 1000),
+  });
+  expect(timer().status).toBe("finished");
+  expect(mocks.request).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: "finish" })
+  );
+});
+it("完了の保存に失敗した後でも、一時停止すると完了の保存をやり直す", () => {
+  setDurationSetting(1);
+  mocks.finishSession.mockImplementationOnce(fail);
+  restoreAndStart();
+  actions().tick(NOW.getTime() + 1500);
+  vi.setSystemTime(NOW.getTime() + 2000);
+  actions().pause();
+  expect(mocks.finishSession).toHaveBeenCalledTimes(2);
+  expect(timer().status).toBe("finished");
+});
 it("リセットは同じタイマーを設定時間に戻してメッセージを消す", () => {
   mocks.latestTimer = {
     id: "timer",

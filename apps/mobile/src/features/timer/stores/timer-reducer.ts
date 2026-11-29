@@ -71,27 +71,38 @@ const caseReducers: {
       return state;
     }
     const remainingSeconds = calculateRemainingSeconds(state.endsAt, now);
+    // 完了の保存に失敗した後は、tick では再試行しない
+    if (remainingSeconds === 0 && !state.hasFinishFailed) {
+      return {
+        status: "finished",
+        durationSeconds: state.durationSeconds,
+        timerId: state.timerId,
+      };
+    }
     return remainingSeconds === state.remainingSeconds
       ? state
       : { ...state, remainingSeconds };
   },
-  paused: (state, { now }) =>
-    state.status === "running"
-      ? {
-          status: "paused",
-          durationSeconds: state.durationSeconds,
-          remainingSeconds: calculateRemainingSeconds(state.endsAt, now),
-          timerId: state.timerId,
-        }
-      : state,
-  finished: (state) =>
-    state.status === "running"
-      ? {
-          status: "finished",
-          durationSeconds: state.durationSeconds,
-          timerId: state.timerId,
-        }
-      : state,
+  paused: (state, { now }) => {
+    if (state.status !== "running") {
+      return state;
+    }
+    const remainingSeconds = calculateRemainingSeconds(state.endsAt, now);
+    // 終了予定時刻を過ぎてからの一時停止は、次の tick を待たずに完了として扱う
+    if (remainingSeconds === 0) {
+      return {
+        status: "finished",
+        durationSeconds: state.durationSeconds,
+        timerId: state.timerId,
+      };
+    }
+    return {
+      status: "paused",
+      durationSeconds: state.durationSeconds,
+      remainingSeconds,
+      timerId: state.timerId,
+    };
+  },
   finishFailed: (state) =>
     state.status === "running" ? { ...state, hasFinishFailed: true } : state,
   reset: (state, { durationSeconds, latestTimerId }) => {

@@ -30,7 +30,6 @@ export type TimerAction =
   | { type: "started"; archiveId: string; now: number; timerId: string }
   | { type: "ticked"; now: number }
   | { type: "paused"; now: number }
-  | { type: "finished" }
   | { type: "finishFailed" }
   | { type: "reset"; durationSeconds: number; latestTimerId: string | null }
   | { type: "durationChanged"; durationSeconds: number };

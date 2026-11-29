@@ -46,8 +46,10 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
   const messages = () => useTimerMessageStore.getState();
   const preferences = () => useTimerPreferencesStore.getState();
 
-  const finish = (running: Extract<TimerState, { status: "running" }>) => {
-    const next = timerReducer(running, { type: "finished" });
+  const finish = (
+    running: Extract<TimerState, { status: "running" }>,
+    finished: Extract<TimerState, { status: "finished" }>
+  ) => {
     try {
       // 完了処理が遅れても記録が増えないよう、予定終了時刻で記録する
       timerRepository.finishSession({
@@ -61,7 +63,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       set({ timer: timerReducer(running, { type: "finishFailed" }) });
       return;
     }
-    set({ timer: next });
+    set({ timer: finished });
     messages().request({
       timerId: running.timerId,
       type: "finish",
@@ -140,11 +142,14 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       const now = Date.now();
       const next = timerReducer(previous, { type: "paused", now });
       // reducer が遷移を拒否したかの判定。status の比較は型の絞り込みのため
-      if (
-        next === previous ||
-        next.status !== "paused" ||
-        previous.status !== "running"
-      ) {
+      if (next === previous || previous.status !== "running") {
+        return;
+      }
+      if (next.status === "finished") {
+        finish(previous, next);
+        return;
+      }
+      if (next.status !== "paused") {
         return;
       }
       const elapsedSeconds = calculateElapsedSeconds(
@@ -177,14 +182,11 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       if (next === previous) {
         return;
       }
-      set({ timer: next });
-      if (
-        next.status === "running" &&
-        next.remainingSeconds === 0 &&
-        !next.hasFinishFailed
-      ) {
-        finish(next);
+      if (next.status === "finished" && previous.status === "running") {
+        finish(previous, next);
+        return;
       }
+      set({ timer: next });
     },
     reset: () => {
       const previous = get().timer;
