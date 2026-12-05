@@ -5,10 +5,18 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePushTokenRegistration } from "@/hooks/use-push-token-registration";
 
 const mocks = vi.hoisted(() => ({
+  sessionId: "session-1" as string | undefined,
   ensureSession: vi.fn(),
   getToken: vi.fn(),
   post: vi.fn(),
   toast: vi.fn(),
+}));
+vi.mock("@/lib/auth/client", () => ({
+  authClient: {
+    useSession: () => ({
+      data: mocks.sessionId ? { session: { id: mocks.sessionId } } : null,
+    }),
+  },
 }));
 vi.mock("@/lib/auth/ensure-session", () => ({
   ensureSession: mocks.ensureSession,
@@ -21,13 +29,14 @@ vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.sessionId = "session-1";
   mocks.ensureSession.mockResolvedValue({ id: "user" });
   mocks.getToken.mockResolvedValue("token");
   mocks.post.mockResolvedValue({ data: {} });
 });
 afterEach(cleanup);
 
-it("マウント時に取得したトークンを一度だけ登録する", async () => {
+it("セッションごとに、取得したトークンを一度だけ登録する", async () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <StrictMode>{children}</StrictMode>
   );
@@ -39,6 +48,20 @@ it("マウント時に取得したトークンを一度だけ登録する", asyn
   expect(mocks.post).toHaveBeenCalledWith("/v1/push-tokens", {
     body: { token: "token" },
   });
+});
+it("セッションが変わったら登録し直す", async () => {
+  const { rerender } = renderHook(() => usePushTokenRegistration());
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+  mocks.sessionId = "session-2";
+  rerender();
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+});
+it("セッションがなければ登録しない", async () => {
+  mocks.sessionId = undefined;
+  renderHook(() => usePushTokenRegistration());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(mocks.ensureSession).not.toHaveBeenCalled();
+  expect(mocks.post).not.toHaveBeenCalled();
 });
 it("許可されずトークンがなければAPIを呼ばない", async () => {
   mocks.getToken.mockResolvedValue(null);
