@@ -60,6 +60,32 @@ export const accounts = pgTable(
   (table) => [index("accounts_userId_idx").on(table.userId)]
 );
 
+// 端末上のサインイン1回を表す。プッシュトークンの送り先を決めるため Redis に加えて保存する
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().default(sql`uuidv7()`),
+    token: text("token").notNull().unique(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)]
+);
+
 export const pushTokens = pgTable(
   "push_tokens",
   {
@@ -137,6 +163,7 @@ export const contacts = pgTable("contacts", {
 
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
+  sessions: many(sessions),
   messages: many(messages),
   pushTokens: many(pushTokens),
 }));
@@ -162,7 +189,15 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
 }));
 
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+  user: one(users, {
+    fields: [sessions.userId],
+    references: [users.id],
+  }),
+}));
+
 export const authSchema = {
   users,
   accounts,
+  sessions,
 };

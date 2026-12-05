@@ -34,6 +34,8 @@ export const createAuth = (
     session: {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
+      // プッシュトークンをセッションに外部キーで紐付けるため、Redis に加えて Postgres にも保存する
+      storeSessionInDatabase: true,
     },
     secondaryStorage: {
       get: async (key) => await redis.get(key),
