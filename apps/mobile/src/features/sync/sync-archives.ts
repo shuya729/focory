@@ -6,6 +6,9 @@ import { syncRepository } from "./sync-repository";
 // サーバーが1回の push で受け取る上限に合わせる
 const SYNC_PUSH_BATCH_SIZE = 500;
 
+export const getSyncCursorKey = (userId: string) =>
+  `focory:sync-cursor:${userId}`;
+
 let pendingSync: Promise<void> | null = null;
 
 /**
@@ -42,7 +45,7 @@ export function syncArchives(): Promise<void> {
         unsynced = syncRepository.selectUnsyncedArchives(SYNC_PUSH_BATCH_SIZE);
       }
 
-      const cursorKey = `focory:sync-cursor:${user.id}`;
+      const cursorKey = getSyncCursorKey(user.id);
       let hasMore = true;
       while (hasMore) {
         const cursor = Storage.getItemSync(cursorKey) ?? undefined;
