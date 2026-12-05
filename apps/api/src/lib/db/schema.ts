@@ -1,6 +1,8 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -162,10 +164,69 @@ export const contacts = pgTable("contacts", {
     .notNull(),
 });
 
+// 端末の集中記録の複製。id は端末で採番した UUIDv7 をそのまま使う
+export const archives = pgTable(
+  "archives",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    timerId: uuid("timer_id"),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+    // 端末が書き込んだ日時。同じ行の更新は、これが新しいほうを残す
+    clientUpdatedAt: timestamp("client_updated_at", {
+      withTimezone: true,
+    }).notNull(),
+    // pull のカーソル。ユーザーごとに sync_states で採番する
+    version: bigint("version", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "archives_start_at_before_end_at",
+      sql`${table.startAt} <= ${table.endAt}`
+    ),
+    index("archives_user_id_version_id_idx").on(
+      table.userId,
+      table.version,
+      table.id
+    ),
+  ]
+);
+
+export const syncStates = pgTable("sync_states", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  version: bigint("version", { mode: "number" }).notNull().default(0),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   sessions: many(sessions),
   messages: many(messages),
+  archives: many(archives),
+}));
+
+export const archivesRelations = relations(archives, ({ one }) => ({
+  user: one(users, {
+    fields: [archives.userId],
+    references: [users.id],
+  }),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
