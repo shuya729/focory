@@ -3,7 +3,6 @@ import { fetchClient } from "@/lib/api/client";
 import { ensureSession } from "@/lib/auth/ensure-session";
 import { syncRepository } from "./sync-repository";
 
-// サーバーが1回の push で受け取る上限に合わせる
 const SYNC_PUSH_BATCH_SIZE = 500;
 
 export const getSyncCursorKey = (userId: string) =>
@@ -11,11 +10,6 @@ export const getSyncCursorKey = (userId: string) =>
 
 let pendingSync: Promise<void> | null = null;
 
-/**
- * 未送信の記録をサーバーへ送り（push）、他の端末の変更を取り込む（pull）。
- * サインイン済みのときだけ同期する。実行中に呼ばれたら、実行中の同期の完了を待つ。
- * 失敗しても例外を投げない。オフラインでも正常な動作のため、次のきっかけで再実行する。
- */
 export function syncArchives(): Promise<void> {
   pendingSync ??= (async () => {
     try {

@@ -68,7 +68,6 @@ export const syncRepository = {
           updatedAt: sql`excluded.updated_at`,
           syncedUpdatedAt: sql`excluded.synced_updated_at`,
         },
-        // 端末の記録のほうが新しければ残し、次の push でサーバーへ送る
         setWhere: sql`${archives.updatedAt} < excluded.updated_at`,
       })
       .run();

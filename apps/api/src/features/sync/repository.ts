@@ -3,11 +3,7 @@ import { type DbClient, takeFirstRow } from "../../lib/db/client";
 import { archives, syncStates } from "../../lib/db/schema";
 import type { SyncArchive, SyncCursor } from "./schemas";
 
-/**
- * 端末の記録を、更新日時が新しいものだけ保存する。
- * 番号の採番で sync_states の行をロックし、同じユーザーの書き込みを順番に処理する。
- * これにより、番号が小さいのに後からコミットされる行が生まれず、pull が取りこぼさない。
- */
+// sync_states の行ロックで同じユーザーの書き込みを直列化し、pull の取りこぼしを防ぐ
 export async function pushArchives(
   db: DbClient,
   userId: string,
@@ -47,16 +43,11 @@ export async function pushArchives(
           version: sql`excluded.version`,
           updatedAt: new Date(),
         },
-        // 他のユーザーの行は上書きせず、同じ行は更新日時が新しいほうを残す
         setWhere: sql`${archives.userId} = excluded.user_id and ${archives.clientUpdatedAt} < excluded.client_updated_at`,
       });
   });
 }
 
-/**
- * カーソルより後の行を (番号, ID) の順に返す。
- * 1回の push の行は同じ番号になるため、番号だけでなく ID も比べてページの途中から続ける。
- */
 export function findArchivesAfterCursor(
   db: DbClient,
   userId: string,

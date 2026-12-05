@@ -25,7 +25,6 @@ export function AccountSection() {
   const user = authClient.useSession().data?.user;
   const [isBusy, setIsBusy] = useState(false);
 
-  // 処理中は他の操作を受け付けず、失敗はトーストで伝える
   const runExclusively = async (
     action: () => Promise<void>,
     failure: string

@@ -72,7 +72,6 @@ const app = new Hono<{
     validateRequest("query", getSyncPullQuerySchema),
     async (c) => {
       const { cursor, limit } = c.req.valid("query");
-      // 1件多く取り、続きがあるかを判定する
       const rows = await findArchivesAfterCursor(
         c.get("db"),
         c.get("userId"),
@@ -80,7 +79,6 @@ const app = new Hono<{
         limit + 1
       );
       const page = rows.slice(0, limit);
-      // 変更がなければ、受け取った位置から次回も読む
       const nextCursor = page.at(-1) ?? cursor;
       return c.json({
         data: {

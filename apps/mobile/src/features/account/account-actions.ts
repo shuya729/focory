@@ -11,10 +11,7 @@ export type SignInProvider = "apple" | "google";
 const SIGN_IN_CALLBACK_URL = "/settings";
 const LOCAL_DATA_OWNER_KEY = "focory:local-data-owner";
 
-/**
- * ブラウザで Apple / Google にサインインする。
- * 先に匿名セッションを用意し、サーバーが匿名ユーザーの記録を新しいユーザーへ引き継げるようにする。
- */
+// 匿名ユーザーの記録をサーバーで引き継ぐため、先に匿名セッションを用意する
 export async function signInWithProvider(provider: SignInProvider) {
   if (!(await ensureSession())) {
     throw new Error("Not authenticated");
@@ -28,7 +25,6 @@ export async function signInWithProvider(provider: SignInProvider) {
   }
 }
 
-// 前のユーザーの記録が次のユーザーに混ざらないよう、端末の記録を消す
 function clearLocalData(userId: string) {
   accountRepository.deleteLocalRecords();
   Storage.removeItemSync(getSyncCursorKey(userId));
@@ -36,11 +32,6 @@ function clearLocalData(userId: string) {
   useTimerStore.getState().discard();
 }
 
-/**
- * 端末の記録を今のユーザーのものとして扱う。
- * サインイン済みだった持ち主から別のユーザーに変わっていたら（ほかの端末でアカウントを削除してセッションが消えたなど）、
- * 前の持ち主の記録を消す。
- */
 export function claimLocalData(userId: string, isAnonymous: boolean) {
   const ownerId = Storage.getItemSync(LOCAL_DATA_OWNER_KEY);
   if (ownerId && ownerId !== userId) {
@@ -52,10 +43,6 @@ export function claimLocalData(userId: string, isAnonymous: boolean) {
   }
 }
 
-/**
- * 送っていない記録がないことを確かめてからログアウトする。
- * 送れない記録が残っていたら、記録を失わないようログアウトしない。
- */
 export async function signOut(): Promise<
   "signed-out" | "timer-running" | "unsynced"
 > {
@@ -65,7 +52,6 @@ export async function signOut(): Promise<
   }
   const user = await ensureSession();
   await syncArchives();
-  // 認証できない（オフラインなど）ときも、送れたかを確かめられないので同じく断る
   if (!user || syncRepository.selectUnsyncedArchives(1).length > 0) {
     return "unsynced";
   }
@@ -78,10 +64,6 @@ export async function signOut(): Promise<
   return "signed-out";
 }
 
-/**
- * アカウントを削除する。サインインから時間がたっていてサーバーが削除を断ったら、
- * サインインし直しが要ることを返す。
- */
 export async function deleteAccount(): Promise<
   "deleted" | "reauthenticate" | "timer-running"
 > {

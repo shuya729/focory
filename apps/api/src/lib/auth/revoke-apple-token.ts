@@ -5,10 +5,7 @@ import { getAppleClientSecret } from "./apple-client-secret";
 
 const APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke";
 
-/**
- * アカウントの削除の前に、Sign in with Apple のトークンを取り消す（Apple の審査の要件）。
- * 取り消しに失敗しても、利用者が削除できなくならないよう例外を投げずにログへ残す。
- */
+// 取り消しに失敗しても削除を止めないよう、例外を投げずにログへ残す
 export async function revokeAppleToken(
   db: DbClient,
   env: CloudflareBindings,

@@ -23,7 +23,6 @@ export const requireAuth = createMiddleware<{
   await next();
 });
 
-// サインイン済みのユーザーだけに許す機能の前に、requireAuth の後で使う
 export const rejectAnonymous = createMiddleware<{
   Variables: RequireAuthVariables;
 }>(async (c, next) => {

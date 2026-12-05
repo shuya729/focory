@@ -62,7 +62,6 @@ export const accounts = pgTable(
   (table) => [index("accounts_userId_idx").on(table.userId)]
 );
 
-// 端末上のサインイン1回を表す。プッシュトークンの送り先を決めるため Redis に加えて保存する
 export const sessions = pgTable(
   "sessions",
   {
@@ -93,7 +92,6 @@ export const pushTokens = pgTable(
   {
     id: uuid("id").primaryKey().default(sql`uuidv7()`),
     token: text("token").notNull().unique(),
-    // ユーザーはセッションからたどる。セッションが消えるとトークンも連鎖して消える
     sessionId: uuid("session_id")
       .notNull()
       .references(() => sessions.id, {
@@ -164,7 +162,6 @@ export const contacts = pgTable("contacts", {
     .notNull(),
 });
 
-// 端末の集中記録の複製。id は端末で採番した UUIDv7 をそのまま使う
 export const archives = pgTable(
   "archives",
   {
@@ -178,11 +175,9 @@ export const archives = pgTable(
     timerId: uuid("timer_id"),
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
-    // 端末が書き込んだ日時。同じ行の更新は、これが新しいほうを残す
     clientUpdatedAt: timestamp("client_updated_at", {
       withTimezone: true,
     }).notNull(),
-    // pull のカーソル。ユーザーごとに sync_states で採番する
     version: bigint("version", { mode: "number" }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

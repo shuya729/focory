@@ -3,7 +3,6 @@ import z from "zod";
 export const SYNC_PUSH_MAX_ARCHIVES = 500;
 export const SYNC_PULL_MAX_LIMIT = 500;
 
-// 端末にカーソルの中身へ依存させないよう、(番号, 行の ID) を JSON にして base64url で包む
 export const syncCursorCodec = z.codec(
   z.base64url(),
   z.object({ version: z.number().int().nonnegative(), id: z.uuid() }),

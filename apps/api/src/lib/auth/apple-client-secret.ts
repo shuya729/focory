@@ -13,10 +13,7 @@ type AppleKeyEnv = Pick<
 
 let cachedClientSecret: { expiresAt: number; value: string } | null = null;
 
-/**
- * Sign in with Apple の client secret（鍵で署名した JWT）を返す。
- * 認証の設定はリクエストごとに作られるため、作った JWT を期限の少し前まで使い回す。
- */
+// 認証の設定はリクエストごとに作られるため、JWT を期限の少し前まで使い回す
 export async function getAppleClientSecret(env: AppleKeyEnv) {
   const nowSeconds = Math.floor(Date.now() / 1000);
   if (

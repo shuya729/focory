@@ -17,7 +17,6 @@ export function usePushTokenRegistration() {
     registeredSessionId.current = sessionId;
     const register = async () => {
       try {
-        // 認証できていない（オフラインなど）ときは、失敗として通知せずに登録をやめる
         if (!(await ensureSession())) {
           return;
         }

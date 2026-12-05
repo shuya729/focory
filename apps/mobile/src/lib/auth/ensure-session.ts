@@ -4,12 +4,6 @@ type AuthUser = typeof authClient.$Infer.Session.user;
 
 let pendingUser: Promise<AuthUser | null> | null = null;
 
-/**
- * サーバーを使う機能の前に呼び、認証済みのユーザーを返す。
- * セッションがないと確かめられたときだけ匿名ユーザーとしてサインインする。
- * 通信に失敗したときは例外を投げずに null を返す。
- * 実行中に呼ばれたら、実行中の結果を共有する。
- */
 export function ensureSession(): Promise<AuthUser | null> {
   pendingUser ??= (async () => {
     try {
