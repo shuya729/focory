@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "811716026990",
+    "project_id": "focory-491908",
+    "storage_bucket": "focory-491908.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811716026990:android:9b7e410d5b96278f5b3c7f",
+        "android_client_info": {
+          "package_name": "com.focory.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "811716026990-blal6ck81lt5gt1rbfp94qj9sg75saog.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAN7Gg6veaOvGdOKjCJoFdJtEGZSS_UJc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811716026990-blal6ck81lt5gt1rbfp94qj9sg75saog.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
