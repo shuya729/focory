@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   set: vi.fn(),
   where: vi.fn(),
+  getAppleClientSecret: vi.fn(),
+}));
+vi.mock("../../../src/lib/auth/apple-client-secret", () => ({
+  getAppleClientSecret: mocks.getAppleClientSecret,
 }));
 vi.mock("better-auth", () => ({ betterAuth: (options: unknown) => options }));
 vi.mock("better-auth/plugins", () => ({ anonymous: mocks.anonymous }));
@@ -41,4 +45,36 @@ it("匿名ユーザーがサインインしたら、メッセージをサイン�
     column: messages.userId,
     value: "anonymous-user",
   });
+});
+
+const createOptions = (env: Partial<CloudflareBindings>) =>
+  createAuth(
+    env as CloudflareBindings,
+    {} as DbClient,
+    {} as RedisClient
+  ) as unknown as {
+    socialProviders: { apple: () => Promise<unknown> };
+  };
+
+it("Apple の鍵がある環境では、鍵から作った client secret で Apple を有効にする", async () => {
+  mocks.getAppleClientSecret.mockResolvedValue("signed-client-secret");
+  const env = { APPLE_CLIENT_ID: "client-id", APPLE_PRIVATE_KEY: "key" };
+
+  const apple = await createOptions(env).socialProviders.apple();
+
+  expect(apple).toEqual({
+    enabled: true,
+    clientId: "client-id",
+    clientSecret: "signed-client-secret",
+  });
+  expect(mocks.getAppleClientSecret).toHaveBeenCalledWith(env);
+});
+
+it("Apple の鍵がない環境では、署名せずに Apple を無効にする", async () => {
+  const apple = await createOptions({
+    APPLE_PRIVATE_KEY: "",
+  }).socialProviders.apple();
+
+  expect(apple).toMatchObject({ enabled: false });
+  expect(mocks.getAppleClientSecret).not.toHaveBeenCalled();
 });

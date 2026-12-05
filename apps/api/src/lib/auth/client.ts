@@ -7,6 +7,7 @@ import { v7 } from "uuid";
 import type { DbClient } from "../db/client";
 import { authSchema, messages } from "../db/schema";
 import type { RedisClient } from "../redis/client";
+import { getAppleClientSecret } from "./apple-client-secret";
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const SESSION_EXPIRES_IN_SECONDS = SECONDS_PER_DAY * 90;
@@ -45,6 +46,20 @@ export const createAuth = (
         },
       }),
     ],
+    socialProviders: {
+      // Apple のコールバックは HTTPS のドメインにしか登録できず手元では使えないため、鍵がある環境でだけ有効にする
+      apple: async () => ({
+        enabled: Boolean(env.APPLE_PRIVATE_KEY),
+        clientId: env.APPLE_CLIENT_ID,
+        clientSecret: env.APPLE_PRIVATE_KEY
+          ? await getAppleClientSecret(env)
+          : "",
+      }),
+      google: {
+        clientId: env.GOOGLE_CLIENT_ID,
+        clientSecret: env.GOOGLE_CLIENT_SECRET,
+      },
+    },
     session: {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
