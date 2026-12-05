@@ -45,7 +45,16 @@ export const syncArchiveSchema = z
   );
 
 export const postSyncPushJsonSchema = z.object({
-  archives: z.array(syncArchiveSchema).min(1).max(SYNC_PUSH_MAX_ARCHIVES),
+  archives: z
+    .array(syncArchiveSchema)
+    .min(1)
+    .max(SYNC_PUSH_MAX_ARCHIVES)
+    // 1回の upsert で同じ行を2回更新すると Postgres がエラーにするため、入力の段階で断る
+    .refine(
+      (archives) =>
+        new Set(archives.map((archive) => archive.id)).size === archives.length,
+      { message: "archives must not contain duplicate ids" }
+    ),
 });
 
 export const getSyncPullQuerySchema = z.object({

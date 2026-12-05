@@ -110,6 +110,18 @@ describe("POST /v1/sync/push", () => {
     expect(response.status).toBe(400);
   });
 
+  it("同じ id の記録を2件含むと 400 を返し、保存しない", async () => {
+    const response = await push({
+      archives: [
+        archive,
+        { ...archive, updatedAt: "2026-12-01T00:30:00.000Z" },
+      ],
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.pushArchives).not.toHaveBeenCalled();
+  });
+
   it("未来の更新日時でも拒否しない", async () => {
     const response = await push({
       archives: [{ ...archive, updatedAt: "2100-01-01T00:00:00.000Z" }],
@@ -120,7 +132,10 @@ describe("POST /v1/sync/push", () => {
 
   it("501 件以上は 400 を返す", async () => {
     const response = await push({
-      archives: Array.from({ length: 501 }, () => archive),
+      archives: Array.from({ length: 501 }, () => ({
+        ...archive,
+        id: crypto.randomUUID(),
+      })),
     });
 
     expect(response.status).toBe(400);
