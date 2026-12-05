@@ -59,6 +59,8 @@ export const createAuth = (
       google: {
         clientId: env.GOOGLE_CLIENT_ID,
         clientSecret: env.GOOGLE_CLIENT_SECRET,
+        // アプリでログアウトしてもブラウザの Google のログインは残るため、前のアカウントで黙ってサインインしないよう毎回選ばせる
+        prompt: "select_account",
       },
     },
     user: {
