@@ -1,7 +1,10 @@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import syncRoute from "../../../src/features/sync/route";
-import { getSyncPullResponseSchema } from "../../../src/features/sync/schemas";
+import {
+  getSyncPullResponseSchema,
+  syncCursorCodec,
+} from "../../../src/features/sync/schemas";
 import { handleError } from "../../../src/middleware/handle-error";
 
 const mocks = vi.hoisted(() => ({
@@ -22,6 +25,8 @@ const archive = {
   endAt: "2026-12-01T00:25:00.000Z",
   updatedAt: "2026-12-01T00:25:00.000Z",
 };
+const cursorAt = (version: number, id: string) =>
+  syncCursorCodec.encode({ version, id });
 const storedRow = (id: string, version: number) => ({
   id,
   timerId: null,
@@ -130,7 +135,7 @@ describe("GET /v1/sync/pull", () => {
     ]);
 
     const response = await createApp().request(
-      `/v1/sync/pull?cursor=2.${ARCHIVE_ID}&limit=1`
+      `/v1/sync/pull?cursor=${cursorAt(2, ARCHIVE_ID)}&limit=1`
     );
 
     expect(response.status).toBe(200);
@@ -145,7 +150,7 @@ describe("GET /v1/sync/pull", () => {
     expect(body).toEqual({
       data: {
         archives: [archive],
-        cursor: `3.${ARCHIVE_ID}`,
+        cursor: cursorAt(3, ARCHIVE_ID),
         hasMore: true,
       },
     });
@@ -155,11 +160,11 @@ describe("GET /v1/sync/pull", () => {
     mocks.findArchivesAfterCursor.mockResolvedValue([]);
 
     const response = await createApp().request(
-      `/v1/sync/pull?cursor=2.${ARCHIVE_ID}`
+      `/v1/sync/pull?cursor=${cursorAt(2, ARCHIVE_ID)}`
     );
 
     await expect(response.json()).resolves.toEqual({
-      data: { archives: [], cursor: `2.${ARCHIVE_ID}`, hasMore: false },
+      data: { archives: [], cursor: cursorAt(2, ARCHIVE_ID), hasMore: false },
     });
   });
 
@@ -179,8 +184,20 @@ describe("GET /v1/sync/pull", () => {
     });
   });
 
-  it("不正なカーソルは 400 を返す", async () => {
-    const response = await createApp().request("/v1/sync/pull?cursor=abc");
+  it.each([
+    ["base64url でない", "a+b/"],
+    ["JSON でない", "YWJj"],
+    [
+      "ID が UUID でない",
+      Buffer.from(JSON.stringify({ version: 2, id: "abc" })).toString(
+        "base64url"
+      ),
+    ],
+    ["旧形式", `2.${ARCHIVE_ID}`],
+  ])("不正なカーソル（%s）は 400 を返す", async (_, cursor) => {
+    const response = await createApp().request(
+      `/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`
+    );
 
     expect(response.status).toBe(400);
   });

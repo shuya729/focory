@@ -12,6 +12,7 @@ import {
   getSyncPullQuerySchema,
   getSyncPullResponseSchema,
   postSyncPushJsonSchema,
+  syncCursorCodec,
 } from "./schemas";
 
 const app = new Hono<{
@@ -79,7 +80,8 @@ const app = new Hono<{
         limit + 1
       );
       const page = rows.slice(0, limit);
-      const last = page.at(-1);
+      // 変更がなければ、受け取った位置から次回も読む
+      const nextCursor = page.at(-1) ?? cursor;
       return c.json({
         data: {
           archives: page.map(({ id, timerId, startAt, endAt, updatedAt }) => ({
@@ -89,9 +91,12 @@ const app = new Hono<{
             endAt: endAt.toISOString(),
             updatedAt: updatedAt.toISOString(),
           })),
-          cursor: last
-            ? `${last.version}.${last.id}`
-            : (c.req.query("cursor") ?? null),
+          cursor: nextCursor
+            ? syncCursorCodec.encode({
+                version: nextCursor.version,
+                id: nextCursor.id,
+              })
+            : null,
           hasMore: rows.length > limit,
         },
       });

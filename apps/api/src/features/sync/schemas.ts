@@ -3,9 +3,31 @@ import z from "zod";
 export const SYNC_PUSH_MAX_ARCHIVES = 500;
 export const SYNC_PULL_MAX_LIMIT = 500;
 
-// カーソルは「番号.行の ID」。端末は中身を気にせず文字列として保存する
-const CURSOR_REGEX =
-  /^(\d+)\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+// 端末にカーソルの中身へ依存させないよう、(番号, 行の ID) を JSON にして base64url で包む
+export const syncCursorCodec = z.codec(
+  z.base64url(),
+  z.object({ version: z.number().int().nonnegative(), id: z.uuid() }),
+  {
+    decode: (cursor, ctx) => {
+      try {
+        return JSON.parse(
+          new TextDecoder().decode(z.util.base64urlToUint8Array(cursor))
+        );
+      } catch {
+        ctx.issues.push({
+          code: "invalid_format",
+          format: "json",
+          input: cursor,
+        });
+        return z.NEVER;
+      }
+    },
+    encode: (cursor) =>
+      z.util.uint8ArrayToBase64url(
+        new TextEncoder().encode(JSON.stringify(cursor))
+      ),
+  }
+);
 
 export const syncArchiveSchema = z
   .object({
@@ -28,14 +50,7 @@ export const postSyncPushJsonSchema = z.object({
 });
 
 export const getSyncPullQuerySchema = z.object({
-  cursor: z
-    .string()
-    .regex(CURSOR_REGEX)
-    .transform((cursor) => {
-      const [, version = "", id = ""] = CURSOR_REGEX.exec(cursor) ?? [];
-      return { version: Number(version), id };
-    })
-    .optional(),
+  cursor: syncCursorCodec.optional(),
   limit: z.coerce
     .number()
     .int()
@@ -53,7 +68,4 @@ export const getSyncPullResponseSchema = z.object({
 });
 
 export type SyncArchive = z.infer<typeof syncArchiveSchema>;
-export interface SyncCursor {
-  id: string;
-  version: number;
-}
+export type SyncCursor = z.output<typeof syncCursorCodec>;

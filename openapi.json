@@ -833,7 +833,9 @@
             "name": "cursor",
             "schema": {
               "type": "string",
-              "pattern": "^(\\d+)\\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+              "format": "base64url",
+              "contentEncoding": "base64url",
+              "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$"
             }
           },
           {
