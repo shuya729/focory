@@ -740,7 +740,14 @@
                             ],
                             "additionalProperties": false
                           }
-                        },
+                        }
+                      },
+                      "required": ["archives"],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
                         "cursor": {
                           "type": ["string", "null"]
                         },
@@ -748,11 +755,11 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["archives", "cursor", "hasMore"],
+                      "required": ["cursor", "hasMore"],
                       "additionalProperties": false
                     }
                   },
-                  "required": ["data"],
+                  "required": ["data", "meta"],
                   "additionalProperties": false
                 }
               }

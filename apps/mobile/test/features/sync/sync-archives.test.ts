@@ -41,7 +41,10 @@ const pulledArchive = {
   updatedAt: "2026-12-02T00:25:00.000Z",
 };
 const pullPage = (cursor: string, hasMore: boolean) => ({
-  data: { data: { archives: [pulledArchive], cursor, hasMore } },
+  data: {
+    data: { archives: [pulledArchive] },
+    meta: { cursor, hasMore },
+  },
 });
 
 beforeEach(() => {
@@ -50,7 +53,10 @@ beforeEach(() => {
   mocks.selectUnsyncedArchives.mockReturnValue([]);
   mocks.post.mockResolvedValue({ data: undefined });
   mocks.get.mockResolvedValue({
-    data: { data: { archives: [], cursor: null, hasMore: false } },
+    data: {
+      data: { archives: [] },
+      meta: { cursor: null, hasMore: false },
+    },
   });
 });
 

@@ -150,6 +150,8 @@ describe("GET /v1/sync/pull", () => {
     expect(body).toEqual({
       data: {
         archives: [archive],
+      },
+      meta: {
         cursor: cursorAt(3, ARCHIVE_ID),
         hasMore: true,
       },
@@ -164,7 +166,8 @@ describe("GET /v1/sync/pull", () => {
     );
 
     await expect(response.json()).resolves.toEqual({
-      data: { archives: [], cursor: cursorAt(2, ARCHIVE_ID), hasMore: false },
+      data: { archives: [] },
+      meta: { cursor: cursorAt(2, ARCHIVE_ID), hasMore: false },
     });
   });
 
@@ -180,7 +183,8 @@ describe("GET /v1/sync/pull", () => {
       501
     );
     await expect(response.json()).resolves.toEqual({
-      data: { archives: [], cursor: null, hasMore: false },
+      data: { archives: [] },
+      meta: { cursor: null, hasMore: false },
     });
   });
 

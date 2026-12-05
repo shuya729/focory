@@ -124,7 +124,12 @@ LIMIT $limit;
 | メソッド | パス                                           | 内容                                                                       |
 | -------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
 | `POST`   | `/v1/sync/push`                                | `{ archives: ArchiveChange[] }`（最大 500 件）を受け取り、upsert する      |
-| `GET`    | `/v1/sync/pull?cursor=<string>&limit=<number>` | `{ data: { archives, cursor, hasMore } }` を返す。`limit` には上限を設ける |
+| `GET`    | `/v1/sync/pull?cursor=<string>&limit=<number>` | `{ data: { archives }, meta: { cursor, hasMore } }` を返す。`limit` には上限を設ける |
+
+pull の `meta`:
+
+- `cursor` は次に読み始める位置。続きがない最後のページでも返し、端末は次回の同期でここから読む。一般的なページングの `nextCursor` のように「最後なら null」にすると、端末が位置を失い、毎回先頭から読み直すことになる。null になるのは、まだ1件も同期していないときだけ
+- `hasMore` は、今すぐ続けて読むかどうか
 
 push の upsert:
 

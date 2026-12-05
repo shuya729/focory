@@ -56,10 +56,10 @@ export function syncArchives(): Promise<void> {
           return;
         }
         syncRepository.upsertPulledArchives(data.data.archives);
-        if (data.data.cursor) {
-          Storage.setItemSync(cursorKey, data.data.cursor);
+        if (data.meta.cursor) {
+          Storage.setItemSync(cursorKey, data.meta.cursor);
         }
-        hasMore = data.data.hasMore;
+        hasMore = data.meta.hasMore;
       }
     } catch {
       // 通信できないときは fetch が例外を投げる。次のきっかけで再実行する

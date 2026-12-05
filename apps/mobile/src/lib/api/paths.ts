@@ -466,6 +466,8 @@ export interface operations {
                 /** Format: date-time */
                 updatedAt: string;
               }[];
+            };
+            meta: {
               cursor: string | null;
               hasMore: boolean;
             };

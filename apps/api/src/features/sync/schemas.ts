@@ -62,6 +62,9 @@ export const getSyncPullQuerySchema = z.object({
 export const getSyncPullResponseSchema = z.object({
   data: z.object({
     archives: z.array(syncArchiveSchema),
+  }),
+  // ページングと違い、最後のページでも次回の同期の起点として cursor を返す
+  meta: z.object({
     cursor: z.string().nullable(),
     hasMore: z.boolean(),
   }),

@@ -91,6 +91,8 @@ const app = new Hono<{
             endAt: endAt.toISOString(),
             updatedAt: updatedAt.toISOString(),
           })),
+        },
+        meta: {
           cursor: nextCursor
             ? syncCursorCodec.encode({
                 version: nextCursor.version,
