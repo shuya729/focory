@@ -36,6 +36,20 @@
       "when": 1796447728413,
       "tag": "0004_late_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796447802897,
+      "tag": "0005_cheerful_roughhouse",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796447808719,
+      "tag": "0006_tiresome_redwing",
+      "breakpoints": true
     }
   ]
 }

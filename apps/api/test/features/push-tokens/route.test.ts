@@ -66,7 +66,7 @@ describe("POST /v1/push-tokens", () => {
     expect(mocks.upsertPushToken).not.toHaveBeenCalled();
   });
 
-  it("妥当な body ならユーザーの token として保存して返す", async () => {
+  it("妥当な body ならリクエストしたセッションの token として保存して返す", async () => {
     mocks.upsertPushToken.mockResolvedValue({
       token: "ExponentPushToken[abc123]",
     });
@@ -85,7 +85,7 @@ describe("POST /v1/push-tokens", () => {
     const body = await response.json();
     expect(mocks.upsertPushToken).toHaveBeenCalledWith(
       {},
-      "user-1",
+      "session-1",
       "ExponentPushToken[abc123]"
     );
     expect(postPushTokenResponseSchema.safeParse(body).success).toBe(true);

@@ -39,7 +39,7 @@ const app = new Hono<{
   async (c) => {
     const pushToken = await upsertPushToken(
       c.get("db"),
-      c.get("userId"),
+      c.get("sessionId"),
       c.req.valid("json").token
     );
     return c.json({ data: { pushToken } });

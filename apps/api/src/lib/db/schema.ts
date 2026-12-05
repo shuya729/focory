@@ -91,9 +91,10 @@ export const pushTokens = pgTable(
   {
     id: uuid("id").primaryKey().default(sql`uuidv7()`),
     token: text("token").notNull().unique(),
-    userId: uuid("user_id")
+    // ユーザーはセッションからたどる。セッションが消えるとトークンも連鎖して消える
+    sessionId: uuid("session_id")
       .notNull()
-      .references(() => users.id, {
+      .references(() => sessions.id, {
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
@@ -105,7 +106,7 @@ export const pushTokens = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("push_tokens_user_id_idx").on(table.userId)]
+  (table) => [index("push_tokens_session_id_idx").on(table.sessionId)]
 );
 
 export const messageTypeEnum = pgEnum("message_type", [
@@ -165,7 +166,6 @@ export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   sessions: many(sessions),
   messages: many(messages),
-  pushTokens: many(pushTokens),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -176,9 +176,9 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 }));
 
 export const pushTokensRelations = relations(pushTokens, ({ one }) => ({
-  user: one(users, {
-    fields: [pushTokens.userId],
-    references: [users.id],
+  session: one(sessions, {
+    fields: [pushTokens.sessionId],
+    references: [sessions.id],
   }),
 }));
 
@@ -189,11 +189,12 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
 }));
 
-export const sessionsRelations = relations(sessions, ({ one }) => ({
+export const sessionsRelations = relations(sessions, ({ one, many }) => ({
   user: one(users, {
     fields: [sessions.userId],
     references: [users.id],
   }),
+  pushTokens: many(pushTokens),
 }));
 
 export const authSchema = {
