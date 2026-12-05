@@ -11,6 +11,8 @@ import type { RedisClient } from "../redis/client";
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const SESSION_EXPIRES_IN_SECONDS = SECONDS_PER_DAY * 90;
 const SESSION_UPDATE_AGE_SECONDS = SECONDS_PER_DAY;
+// Apple はサインインの結果をコールバックへ POST で返す。Cookie が付いたときに origin の検査で拒否されないよう信頼する
+const APPLE_ORIGIN = "https://appleid.apple.com";
 
 export const createAuth = (
   env: CloudflareBindings,
@@ -71,7 +73,7 @@ export const createAuth = (
         await redis.del(key);
       },
     },
-    trustedOrigins: [env.TRUSTED_ORIGIN],
+    trustedOrigins: [env.TRUSTED_ORIGIN, APPLE_ORIGIN],
   });
 
 export type AuthClient = ReturnType<typeof createAuth>;
