@@ -5,9 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePushTokenRegistration } from "@/hooks/use-push-token-registration";
 
 const mocks = vi.hoisted(() => ({
+  ensureSession: vi.fn(),
   getToken: vi.fn(),
   post: vi.fn(),
   toast: vi.fn(),
+}));
+vi.mock("@/lib/auth/ensure-session", () => ({
+  ensureSession: mocks.ensureSession,
 }));
 vi.mock("@/lib/notifications/client", () => ({
   getCurrentDevicePushToken: mocks.getToken,
@@ -17,6 +21,7 @@ vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.ensureSession.mockResolvedValue({ id: "user" });
   mocks.getToken.mockResolvedValue("token");
   mocks.post.mockResolvedValue({ data: {} });
 });
@@ -39,6 +44,14 @@ it("許可されずトークンがなければAPIを呼ばない", async () => {
   mocks.getToken.mockResolvedValue(null);
   renderHook(() => usePushTokenRegistration());
   await waitFor(() => expect(mocks.getToken).toHaveBeenCalledTimes(1));
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(mocks.toast).not.toHaveBeenCalled();
+});
+it("認証できていなければ、トークンを取得せず失敗も通知しない", async () => {
+  mocks.ensureSession.mockResolvedValue(null);
+  renderHook(() => usePushTokenRegistration());
+  await waitFor(() => expect(mocks.ensureSession).toHaveBeenCalledTimes(1));
+  expect(mocks.getToken).not.toHaveBeenCalled();
   expect(mocks.post).not.toHaveBeenCalled();
   expect(mocks.toast).not.toHaveBeenCalled();
 });
