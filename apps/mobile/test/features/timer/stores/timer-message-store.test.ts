@@ -3,8 +3,12 @@ import { createDeferred } from "../../../deferred";
 
 const MESSAGE_KEY = "focory:timer-message";
 const mocks = vi.hoisted(() => ({
+  ensureSession: vi.fn(),
   post: vi.fn(),
   toast: vi.fn(),
+}));
+vi.mock("@/lib/auth/ensure-session", () => ({
+  ensureSession: mocks.ensureSession,
 }));
 vi.mock("@/lib/api/client", () => ({ fetchClient: { POST: mocks.post } }));
 vi.mock("@/features/settings/stores/settings-store", () => ({
@@ -34,6 +38,7 @@ const importStore = async () =>
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
+  mocks.ensureSession.mockResolvedValue({ id: "user" });
 });
 
 it("前回のメッセージを読み込んで表示する", async () => {
@@ -86,6 +91,14 @@ it("生成に失敗したら通知し、通知しない指定なら通知しな�
     .request({ ...input, isMessageFailureFeedbackEnabled: false });
   expect(mocks.toast).not.toHaveBeenCalled();
 });
+it("認証できていなければ API を呼ばず、生成の失敗として通知する", async () => {
+  mocks.ensureSession.mockResolvedValue(null);
+  const store = await importStore();
+  await store.getState().request(input);
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(store.getState()).toMatchObject({ isGenerating: false, message: "" });
+  expect(mocks.toast).toHaveBeenCalledWith("メッセージの生成に失敗しました");
+});
 it("空のメッセージは失敗として扱う", async () => {
   mocks.post.mockResolvedValue(success("  "));
   const store = await importStore();
@@ -103,6 +116,7 @@ it("新しい要求で古い要求を中止し、古い応答で上書きしな�
     .mockResolvedValueOnce(success("新しい"));
   const store = await importStore();
   const firstRequest = store.getState().request(input);
+  await vi.waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
   await store.getState().request({ ...input, type: "stop" });
   expect(signalOfCall(0).aborted).toBe(true);
   first.resolve(success("古い"));
@@ -114,6 +128,7 @@ it("消去すると生成中の要求を中止し、保存したメッセージ�
   mocks.post.mockReturnValue(pending.promise);
   const store = await importStore();
   const request = store.getState().request(input);
+  await vi.waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
   store.getState().clear();
   expect(signalOfCall(0).aborted).toBe(true);
   pending.resolve(success("遅れた"));
@@ -121,11 +136,23 @@ it("消去すると生成中の要求を中止し、保存したメッセージ�
   expect(store.getState()).toMatchObject({ isGenerating: false, message: "" });
   expect(await readSavedMessage()).toMatchObject({ state: { message: "" } });
 });
+it("認証の確認中に消去されたら API を呼ばず、通知もしない", async () => {
+  const session = createDeferred<{ id: string }>();
+  mocks.ensureSession.mockReturnValue(session.promise);
+  const store = await importStore();
+  const request = store.getState().request(input);
+  store.getState().clear();
+  session.resolve({ id: "user" });
+  await request;
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(mocks.toast).not.toHaveBeenCalled();
+});
 it("中止した要求の失敗は通知しない", async () => {
   const pending = createDeferred<ReturnType<typeof success>>();
   mocks.post.mockReturnValue(pending.promise);
   const store = await importStore();
   const request = store.getState().request(input);
+  await vi.waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
   store.getState().clear();
   pending.reject(new DOMException("Aborted", "AbortError"));
   await request;

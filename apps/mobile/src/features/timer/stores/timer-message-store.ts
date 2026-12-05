@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/features/settings/stores/settings-store";
 import { toNullableSettingValue } from "@/features/settings/utils";
 import type { RequestTimerMessageInput } from "@/features/timer/types";
 import { fetchClient } from "@/lib/api/client";
+import { ensureSession } from "@/lib/auth/ensure-session";
 import { kvStorage } from "@/lib/kv/storage";
 import { showErrorToast } from "@/lib/toast";
 
@@ -18,6 +19,12 @@ const generateMessage = async (
   input: RequestTimerMessageInput,
   signal: AbortSignal
 ) => {
+  if (!(await ensureSession())) {
+    throw new Error("Not authenticated");
+  }
+  if (signal.aborted) {
+    throw new Error("Message request aborted");
+  }
   const { behavior, objective, purpose } = useSettingsStore.getState();
   const { data } = await fetchClient.POST("/v1/messages", {
     body: {
