@@ -2,9 +2,10 @@ import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { anonymous } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 import { v7 } from "uuid";
 import type { DbClient } from "../db/client";
-import { authSchema } from "../db/schema";
+import { authSchema, messages } from "../db/schema";
 import type { RedisClient } from "../redis/client";
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
@@ -30,7 +31,18 @@ export const createAuth = (
       provider: "pg",
       usePlural: true,
     }),
-    plugins: [expo(), anonymous()],
+    plugins: [
+      expo(),
+      anonymous({
+        // サインイン後に匿名ユーザーは削除され、その行に紐付く messages も連鎖して消えるため、先に付け替える
+        onLinkAccount: async ({ anonymousUser, newUser }) => {
+          await db
+            .update(messages)
+            .set({ userId: newUser.user.id })
+            .where(eq(messages.userId, anonymousUser.user.id));
+        },
+      }),
+    ],
     session: {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
