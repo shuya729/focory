@@ -8,6 +8,7 @@ import { useTimerStore } from "@/features/timer/stores/timer-store";
 const changeDuration = vi.hoisted(() => vi.fn());
 vi.mock("@/features/timer/timer-repository", () => ({ timerRepository: {} }));
 vi.mock("@/features/timer/stores/timer-message-store", () => ({}));
+vi.mock("@/features/sync/sync-archives", () => ({}));
 vi.mock("@/lib/toast", () => ({}));
 
 beforeEach(() => {

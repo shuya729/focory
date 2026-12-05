@@ -1,5 +1,6 @@
 import { v7 } from "uuid";
 import { create } from "zustand";
+import { syncArchives } from "@/features/sync/sync-archives";
 import { useTimerMessageStore } from "@/features/timer/stores/timer-message-store";
 import { useTimerPreferencesStore } from "@/features/timer/stores/timer-preferences-store";
 import { timerReducer } from "@/features/timer/stores/timer-reducer";
@@ -64,6 +65,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
       return;
     }
     set({ timer: finished });
+    syncArchives();
     messages().request({
       timerId: running.timerId,
       type: "finish",
@@ -168,6 +170,7 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
         return;
       }
       set({ timer: next });
+      syncArchives();
       messages().request({
         timerId: next.timerId,
         type: "stop",

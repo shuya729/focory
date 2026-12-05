@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   clear: vi.fn(),
   toast: vi.fn(),
+  syncArchives: vi.fn(),
   id: vi.fn(),
 }));
 vi.mock("uuid", () => ({ v7: mocks.id }));
@@ -37,6 +38,9 @@ vi.mock("@/features/timer/stores/timer-message-store", () => ({
   },
 }));
 vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
+vi.mock("@/features/sync/sync-archives", () => ({
+  syncArchives: mocks.syncArchives,
+}));
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
 const fail = () => {
@@ -147,7 +151,7 @@ it("tick では残り時間を終了予定時刻から計算する", () => {
   actions().tick(NOW.getTime() + 10_000);
   expect(timer()).toMatchObject({ remainingSeconds: 590 });
 });
-it("一時停止すると経過時間を保存し、stop メッセージを要求する", () => {
+it("一時停止すると経過時間を保存して同期し、stop メッセージを要求する", () => {
   restoreAndStart();
   vi.setSystemTime(NOW.getTime() + 150_000);
   actions().pause();
@@ -158,6 +162,7 @@ it("一時停止すると経過時間を保存し、stop メッセージを要�
     pausedAt: new Date(NOW.getTime() + 150_000),
   });
   expect(timer()).toMatchObject({ status: "paused", remainingSeconds: 450 });
+  expect(mocks.syncArchives).toHaveBeenCalledTimes(1);
   expect(mocks.request).toHaveBeenLastCalledWith({
     timerId: "timer",
     type: "stop",
@@ -174,8 +179,9 @@ it("一時停止の保存に失敗したら実行中のまま、メッセージ�
   expect(timer().status).toBe("running");
   expect(mocks.toast).toHaveBeenCalledWith("タイマーの一時停止に失敗しました");
   expect(mocks.request).not.toHaveBeenCalled();
+  expect(mocks.syncArchives).not.toHaveBeenCalled();
 });
-it("残り 0 秒の tick で一度だけ予定終了時刻で完了を保存し、finish メッセージを要求する", () => {
+it("残り 0 秒の tick で一度だけ予定終了時刻で完了を保存して同期し、finish メッセージを要求する", () => {
   setDurationSetting(1);
   restoreAndStart();
   actions().tick(NOW.getTime() + 1500);
@@ -187,6 +193,7 @@ it("残り 0 秒の tick で一度だけ予定終了時刻で完了を保存し�
     finishedAt: new Date(NOW.getTime() + 1000),
   });
   expect(timer().status).toBe("finished");
+  expect(mocks.syncArchives).toHaveBeenCalledTimes(1);
   expect(mocks.request).toHaveBeenLastCalledWith({
     timerId: "timer",
     type: "finish",
@@ -203,6 +210,7 @@ it("完了の保存に失敗したら完了扱いにせず、自動で再試行�
   expect(mocks.finishSession).toHaveBeenCalledTimes(1);
   expect(timer()).toMatchObject({ status: "running", hasFinishFailed: true });
   expect(mocks.toast).toHaveBeenCalledWith("タイマーの完了処理に失敗しました");
+  expect(mocks.syncArchives).not.toHaveBeenCalled();
 });
 it("終了予定時刻を過ぎてからの一時停止は、一時停止せず予定終了時刻で完了を保存する", () => {
   setDurationSetting(1);

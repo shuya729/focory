@@ -29,6 +29,7 @@ vi.mock("expo-keep-awake", () => ({
 }));
 vi.mock("@/features/timer/timer-repository", () => ({ timerRepository: {} }));
 vi.mock("@/features/timer/stores/timer-message-store", () => ({}));
+vi.mock("@/features/sync/sync-archives", () => ({}));
 vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.toast }));
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
