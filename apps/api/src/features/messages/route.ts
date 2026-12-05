@@ -54,7 +54,7 @@ const app = new Hono<{
         pushClient: new ExpoPushClient({ sendUrl: c.env.EXPO_PUSH_SEND_URL }),
         waitUntil: (promise) => c.executionCtx.waitUntil(promise),
       },
-      c.get("userId"),
+      { sessionId: c.get("sessionId"), userId: c.get("userId") },
       c.req.valid("json")
     );
     return c.json({

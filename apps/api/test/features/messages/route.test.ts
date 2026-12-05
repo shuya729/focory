@@ -12,13 +12,13 @@ import { handleError } from "../../../src/middleware/handle-error";
 
 const mocks = vi.hoisted(() => ({
   insertMessage: vi.fn(),
-  sendPushNotificationToUser: vi.fn(),
+  sendPushNotificationToSession: vi.fn(),
 }));
 vi.mock("../../../src/features/messages/repository", () => ({
   insertMessage: mocks.insertMessage,
 }));
 vi.mock("../../../src/features/push-notifications/service", () => ({
-  sendPushNotificationToUser: mocks.sendPushNotificationToUser,
+  sendPushNotificationToSession: mocks.sendPushNotificationToSession,
 }));
 
 const evalScript = vi.fn();
@@ -187,7 +187,7 @@ describe("POST /v1/messages", () => {
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     });
     let finishNotification: () => void = () => undefined;
-    mocks.sendPushNotificationToUser.mockReturnValue(
+    mocks.sendPushNotificationToSession.mockReturnValue(
       new Promise<void>((resolve) => {
         finishNotification = resolve;
       })
@@ -212,9 +212,9 @@ describe("POST /v1/messages", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mocks.sendPushNotificationToUser).toHaveBeenCalledWith(
+    expect(mocks.sendPushNotificationToSession).toHaveBeenCalledWith(
       expect.anything(),
-      "user-1",
+      "session-1",
       { title: "Focory", body: "少し区切れました。" }
     );
     finishNotification();

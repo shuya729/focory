@@ -2,7 +2,7 @@ import { TextGenerationError } from "../../errors";
 import type { LlmClient } from "../../lib/llm/client";
 import {
   type PushNotificationDependencies,
-  sendPushNotificationToUser,
+  sendPushNotificationToSession,
 } from "../push-notifications/service";
 import { buildPrompt } from "./prompts";
 import { insertMessage } from "./repository";
@@ -19,7 +19,7 @@ export interface MessageDependencies extends PushNotificationDependencies {
 
 export async function createMessage(
   { db, llmClient, pushClient, waitUntil }: MessageDependencies,
-  userId: string,
+  { sessionId, userId }: { sessionId: string; userId: string },
   input: CreateMessageInput
 ) {
   const generatedText = await llmClient.generateText(
@@ -43,7 +43,7 @@ export async function createMessage(
   const message = await insertMessage(db, { ...input, userId, content });
   if (input.type === "stop") {
     waitUntil(
-      sendPushNotificationToUser({ db, pushClient }, userId, {
+      sendPushNotificationToSession({ db, pushClient }, sessionId, {
         title: MESSAGE_NOTIFICATION_TITLE,
         body: message.content,
       })

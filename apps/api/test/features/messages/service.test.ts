@@ -6,13 +6,13 @@ import type { DbClient } from "../../../src/lib/db/client";
 
 const mocks = vi.hoisted(() => ({
   insertMessage: vi.fn(),
-  sendPushNotificationToUser: vi.fn(),
+  sendPushNotificationToSession: vi.fn(),
 }));
 vi.mock("../../../src/features/messages/repository", () => ({
   insertMessage: mocks.insertMessage,
 }));
 vi.mock("../../../src/features/push-notifications/service", () => ({
-  sendPushNotificationToUser: mocks.sendPushNotificationToUser,
+  sendPushNotificationToSession: mocks.sendPushNotificationToSession,
 }));
 
 const db = {} as DbClient;
@@ -34,6 +34,8 @@ const createDependencies = (generatedText: string) => ({
   waitUntil: vi.fn(),
 });
 
+const OWNER = { sessionId: "session-1", userId: "user-1" };
+
 describe("createMessage", () => {
   it("引用符を除いたメッセージを生成して保存する", async () => {
     const content =
@@ -41,7 +43,7 @@ describe("createMessage", () => {
     const dependencies = createDependencies(`「${content}」`);
     mocks.insertMessage.mockResolvedValue({ content, type: "finish" });
 
-    const result = await createMessage(dependencies, "user-1", {
+    const result = await createMessage(dependencies, OWNER, {
       ...INPUT,
       type: "finish",
       objective: "開発を進める",
@@ -64,18 +66,18 @@ describe("createMessage", () => {
     expect(result).toEqual({ content, type: "finish" });
   });
 
-  it("stop メッセージなら保存後に push 通知を waitUntil に渡す", async () => {
+  it("stop メッセージなら保存後に、リクエストしたセッションへの push 通知を waitUntil に渡す", async () => {
     const content = "少し区切れました。次は5分だけでも戻ってみましょう。";
     const notification = Promise.resolve();
     mocks.insertMessage.mockResolvedValue({ content });
-    mocks.sendPushNotificationToUser.mockReturnValue(notification);
+    mocks.sendPushNotificationToSession.mockReturnValue(notification);
     const dependencies = createDependencies(content);
 
-    await createMessage(dependencies, "user-1", INPUT);
+    await createMessage(dependencies, OWNER, INPUT);
 
-    expect(mocks.sendPushNotificationToUser).toHaveBeenCalledWith(
+    expect(mocks.sendPushNotificationToSession).toHaveBeenCalledWith(
       { db, pushClient },
-      "user-1",
+      "session-1",
       { title: "Focory", body: content }
     );
     expect(dependencies.waitUntil).toHaveBeenCalledExactlyOnceWith(
@@ -90,20 +92,20 @@ describe("createMessage", () => {
   ] as const)("%s では通知を送らない", async (type) => {
     mocks.insertMessage.mockResolvedValue({ content: "生成したメッセージ" });
 
-    await createMessage(createDependencies("生成したメッセージ"), "user-1", {
+    await createMessage(createDependencies("生成したメッセージ"), OWNER, {
       ...INPUT,
       type,
     });
 
-    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
+    expect(mocks.sendPushNotificationToSession).not.toHaveBeenCalled();
   });
 
   it("空の生成結果なら保存も通知もしない", async () => {
     await expect(
-      createMessage(createDependencies("「 」"), "user-1", INPUT)
+      createMessage(createDependencies("「 」"), OWNER, INPUT)
     ).rejects.toBeInstanceOf(TextGenerationError);
     expect(mocks.insertMessage).not.toHaveBeenCalled();
-    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
+    expect(mocks.sendPushNotificationToSession).not.toHaveBeenCalled();
   });
 
   it("保存に失敗したら通知を送らない", async () => {
@@ -111,19 +113,19 @@ describe("createMessage", () => {
     mocks.insertMessage.mockRejectedValue(cause);
 
     await expect(
-      createMessage(createDependencies("生成したメッセージ"), "user-1", INPUT)
+      createMessage(createDependencies("生成したメッセージ"), OWNER, INPUT)
     ).rejects.toBe(cause);
-    expect(mocks.sendPushNotificationToUser).not.toHaveBeenCalled();
+    expect(mocks.sendPushNotificationToSession).not.toHaveBeenCalled();
   });
 
   it("通知の完了を待たずに保存したメッセージを返す", async () => {
     mocks.insertMessage.mockResolvedValue({ content: "生成したメッセージ" });
-    mocks.sendPushNotificationToUser.mockReturnValue(
+    mocks.sendPushNotificationToSession.mockReturnValue(
       new Promise(() => undefined)
     );
 
     await expect(
-      createMessage(createDependencies("生成したメッセージ"), "user-1", INPUT)
+      createMessage(createDependencies("生成したメッセージ"), OWNER, INPUT)
     ).resolves.toEqual({ content: "生成したメッセージ" });
   });
 });
