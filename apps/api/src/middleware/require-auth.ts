@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import type { ClientsVariables } from "./with-clients";
 
 export interface RequireAuthVariables extends ClientsVariables {
+  sessionId: string;
   userId: string;
 }
 
@@ -15,6 +16,7 @@ export const requireAuth = createMiddleware<{
   if (!session) {
     throw new HTTPException(401, { message: "Unauthorized" });
   }
+  c.set("sessionId", session.session.id);
   c.set("userId", session.user.id);
   await next();
 });

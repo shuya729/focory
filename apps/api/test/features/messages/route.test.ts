@@ -39,11 +39,12 @@ describe("POST /v1/messages", () => {
       redis: unknown;
     };
   }>;
-  let session: { user: { id: string } } | null;
+  let session: { session: { id: string }; user: { id: string } } | null;
 
   beforeEach(() => {
     evalScript.mockReset().mockResolvedValue([99, 100]);
     session = {
+      session: { id: "session-1" },
       user: {
         id: "user-1",
       },
