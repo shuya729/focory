@@ -76,7 +76,12 @@ export function AccountSection() {
           );
         }));
       if (shouldReauthenticate) {
-        await reauthenticate();
+        if ((await reauthenticate()) === "account-mismatch") {
+          showErrorToast(
+            "別のアカウントでサインインしたため、削除を中止しました"
+          );
+          return;
+        }
         result = await deleteAccount();
       }
       if (result === "timer-running") {

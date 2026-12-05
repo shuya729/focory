@@ -160,12 +160,24 @@ it("サインインし直すときは、今のアカウントと同じサービ�
     data: [{ providerId: "anonymous" }, { providerId: "google" }],
   });
 
-  await reauthenticate();
+  const result = await reauthenticate();
 
+  expect(result).toBe("reauthenticated");
   expect(mocks.socialSignIn).toHaveBeenCalledWith({
     provider: "google",
     callbackURL: "/settings",
   });
+});
+
+it("サインインし直して別のアカウントになったら、そのことを返す", async () => {
+  mocks.listAccounts.mockResolvedValue({ data: [{ providerId: "google" }] });
+  mocks.ensureSession
+    .mockResolvedValueOnce({ id: "user-1", isAnonymous: false })
+    .mockResolvedValue({ id: "user-2", isAnonymous: false });
+
+  const result = await reauthenticate();
+
+  expect(result).toBe("account-mismatch");
 });
 
 it("サインイン済みの持ち主から別のユーザーに変わったら、前の持ち主の記録を消す", () => {

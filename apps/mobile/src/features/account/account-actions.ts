@@ -87,7 +87,13 @@ export async function deleteAccount(): Promise<
 }
 
 // 別のサービスでサインインすると別のユーザーになりうるため、今のアカウントと同じサービスでサインインし直す
-export async function reauthenticate() {
+export async function reauthenticate(): Promise<
+  "reauthenticated" | "account-mismatch"
+> {
+  const user = await ensureSession();
+  if (!user) {
+    throw new Error("Not authenticated");
+  }
   const { data, error } = await authClient.listAccounts();
   const provider = data
     ?.map((account) => account.providerId)
@@ -99,4 +105,9 @@ export async function reauthenticate() {
     throw new Error("Sign-in provider not found");
   }
   await signInWithProvider(provider);
+  // アカウントの選択で別のアカウントを選ぶと、続く削除がそのアカウントに対して行われてしまう
+  const reauthenticatedUser = await ensureSession();
+  return reauthenticatedUser?.id === user.id
+    ? "reauthenticated"
+    : "account-mismatch";
 }
