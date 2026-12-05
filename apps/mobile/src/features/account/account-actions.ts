@@ -9,6 +9,7 @@ import { ensureSession } from "@/lib/auth/ensure-session";
 export type SignInProvider = "apple" | "google";
 
 const SIGN_IN_CALLBACK_URL = "/settings";
+const LOCAL_DATA_OWNER_KEY = "focory:local-data-owner";
 
 /**
  * ブラウザで Apple / Google にサインインする。
@@ -27,12 +28,28 @@ export async function signInWithProvider(provider: SignInProvider) {
   }
 }
 
-// 前のユーザーの記録が次のユーザーに混ざらないよう、端末の記録を消して新しい匿名ユーザーになる
-async function resetLocalData(userId: string) {
+// 前のユーザーの記録が次のユーザーに混ざらないよう、端末の記録を消す
+function clearLocalData(userId: string) {
   accountRepository.deleteLocalRecords();
   Storage.removeItemSync(getSyncCursorKey(userId));
+  Storage.removeItemSync(LOCAL_DATA_OWNER_KEY);
   useTimerStore.getState().discard();
-  await ensureSession();
+}
+
+/**
+ * 端末の記録を今のユーザーのものとして扱う。
+ * サインイン済みだった持ち主から別のユーザーに変わっていたら（ほかの端末でアカウントを削除してセッションが消えたなど）、
+ * 前の持ち主の記録を消す。
+ */
+export function claimLocalData(userId: string, isAnonymous: boolean) {
+  const ownerId = Storage.getItemSync(LOCAL_DATA_OWNER_KEY);
+  if (ownerId && ownerId !== userId) {
+    clearLocalData(ownerId);
+  }
+  // 匿名ユーザーの記録はサインインで引き継ぐため、持ち主にはサインイン済みのユーザーだけを残す
+  if (!isAnonymous) {
+    Storage.setItemSync(LOCAL_DATA_OWNER_KEY, userId);
+  }
 }
 
 /**
@@ -56,7 +73,8 @@ export async function signOut(): Promise<
   if (error) {
     throw new Error("Sign-out failed");
   }
-  await resetLocalData(user.id);
+  clearLocalData(user.id);
+  await ensureSession();
   return "signed-out";
 }
 
@@ -81,7 +99,8 @@ export async function deleteAccount(): Promise<
   if (error) {
     throw new Error("Account deletion failed");
   }
-  await resetLocalData(user.id);
+  clearLocalData(user.id);
+  await ensureSession();
   return "deleted";
 }
 

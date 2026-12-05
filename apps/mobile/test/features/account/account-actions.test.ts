@@ -1,6 +1,7 @@
 import Storage from "expo-sqlite/kv-store";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
+  claimLocalData,
   deleteAccount,
   reauthenticate,
   signInWithProvider,
@@ -50,6 +51,7 @@ vi.mock("@/lib/auth/client", () => ({
 }));
 
 const CURSOR_KEY = "cursor:user-1";
+const OWNER_KEY = "focory:local-data-owner";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -60,6 +62,7 @@ beforeEach(() => {
   mocks.signOut.mockResolvedValue({ data: { success: true } });
   mocks.deleteUser.mockResolvedValue({ data: { success: true } });
   Storage.setItemSync(CURSOR_KEY, "1.cursor");
+  Storage.removeItemSync(OWNER_KEY);
 });
 
 it("サインインは匿名セッションを用意してから、ブラウザで設定画面へ戻るよう要求する", async () => {
@@ -163,4 +166,39 @@ it("サインインし直すときは、今のアカウントと同じサービ�
     provider: "google",
     callbackURL: "/settings",
   });
+});
+
+it("サインイン済みの持ち主から別のユーザーに変わったら、前の持ち主の記録を消す", () => {
+  Storage.setItemSync(OWNER_KEY, "user-1");
+
+  claimLocalData("anonymous-user", true);
+
+  expect(mocks.deleteLocalRecords).toHaveBeenCalledTimes(1);
+  expect(Storage.getItemSync(CURSOR_KEY)).toBeNull();
+  expect(mocks.discard).toHaveBeenCalledTimes(1);
+  expect(Storage.getItemSync(OWNER_KEY)).toBeNull();
+});
+
+it("匿名ユーザーがサインインしたときは、記録を消さずに持ち主として残す", () => {
+  claimLocalData("user-1", false);
+
+  expect(mocks.deleteLocalRecords).not.toHaveBeenCalled();
+  expect(Storage.getItemSync(OWNER_KEY)).toBe("user-1");
+});
+
+it("持ち主と同じユーザーなら記録を消さない", () => {
+  Storage.setItemSync(OWNER_KEY, "user-1");
+
+  claimLocalData("user-1", false);
+
+  expect(mocks.deleteLocalRecords).not.toHaveBeenCalled();
+  expect(Storage.getItemSync(OWNER_KEY)).toBe("user-1");
+});
+
+it("ログアウトしたら持ち主も消し、次の匿名ユーザーで記録を消し直さない", async () => {
+  Storage.setItemSync(OWNER_KEY, "user-1");
+
+  await signOut();
+
+  expect(Storage.getItemSync(OWNER_KEY)).toBeNull();
 });
