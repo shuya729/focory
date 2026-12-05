@@ -312,3 +312,17 @@ it.each([
   useTimerStore.setState({ timer });
   expect(selectDisplaySeconds(useTimerStore.getState())).toBe(expected);
 });
+it("記録を消したら停止中のタイマーを手放し、メッセージを消す", () => {
+  mocks.latestTimer = {
+    id: "timer",
+    durationSeconds: 300,
+    elapsedSeconds: 100,
+  };
+  actions().restore();
+  mocks.clear.mockClear();
+
+  actions().discard();
+
+  expect(timer()).toEqual({ status: "idle", durationSeconds: 600 });
+  expect(mocks.clear).toHaveBeenCalledTimes(1);
+});

@@ -15,6 +15,7 @@ import { showErrorToast } from "@/lib/toast";
 interface TimerStore {
   timer: TimerState;
   changeDuration: (durationSeconds: number) => void;
+  discard: () => void;
   pause: (options?: { isMessageFailureFeedbackEnabled?: boolean }) => void;
   reset: () => void;
   restore: () => void;
@@ -212,6 +213,18 @@ export const useTimerStore = create<TimerStore>()((set, get) => {
         }
       } catch {
         showErrorToast("タイマーのリセットに失敗しました");
+        return;
+      }
+      set({ timer: next });
+      messages().clear();
+    },
+    discard: () => {
+      const previous = get().timer;
+      const next = timerReducer(previous, {
+        type: "discarded",
+        durationSeconds: preferences().durationSeconds,
+      });
+      if (next === previous) {
         return;
       }
       set({ timer: next });

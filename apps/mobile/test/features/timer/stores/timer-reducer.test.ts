@@ -237,3 +237,15 @@ describe("リセットと時間設定", () => {
     ).toEqual({ status: "idle", durationSeconds: 900 });
   });
 });
+describe("記録の消去", () => {
+  it("停止中のタイマーを手放し、設定時間で待機する", () => {
+    expect(
+      timerReducer(paused, { type: "discarded", durationSeconds: 900 })
+    ).toEqual({ status: "idle", durationSeconds: 900 });
+  });
+  it("実行中は手放さない", () => {
+    expect(
+      timerReducer(running, { type: "discarded", durationSeconds: 900 })
+    ).toBe(running);
+  });
+});

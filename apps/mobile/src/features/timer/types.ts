@@ -32,7 +32,8 @@ export type TimerAction =
   | { type: "paused"; now: number }
   | { type: "finishFailed" }
   | { type: "reset"; durationSeconds: number; latestTimerId: string | null }
-  | { type: "durationChanged"; durationSeconds: number };
+  | { type: "durationChanged"; durationSeconds: number }
+  | { type: "discarded"; durationSeconds: number };
 
 export interface RequestTimerMessageInput {
   durationSeconds: number;

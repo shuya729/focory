@@ -123,6 +123,11 @@ const caseReducers: {
     state.status === "restoring" || state.status === "running"
       ? state
       : { status: "idle", durationSeconds },
+  // 端末の記録を消したとき（ログアウト・アカウントの削除）に、消したタイマーを手放す
+  discarded: (state, { durationSeconds }) =>
+    state.status === "restoring" || state.status === "running"
+      ? state
+      : { status: "idle", durationSeconds },
 };
 
 export function timerReducer(
