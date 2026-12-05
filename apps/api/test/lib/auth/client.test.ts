@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   set: vi.fn(),
   where: vi.fn(),
   getAppleClientSecret: vi.fn(),
+  revokeAppleToken: vi.fn(),
+}));
+vi.mock("../../../src/lib/auth/revoke-apple-token", () => ({
+  revokeAppleToken: mocks.revokeAppleToken,
 }));
 vi.mock("../../../src/lib/auth/apple-client-secret", () => ({
   getAppleClientSecret: mocks.getAppleClientSecret,
@@ -54,6 +58,12 @@ const createOptions = (env: Partial<CloudflareBindings>) =>
     {} as RedisClient
   ) as unknown as {
     socialProviders: { apple: () => Promise<unknown> };
+    user: {
+      deleteUser: {
+        enabled: boolean;
+        beforeDelete: (user: { id: string }) => Promise<void>;
+      };
+    };
   };
 
 it("Apple の鍵がある環境では、鍵から作った client secret で Apple を有効にする", async () => {
@@ -77,4 +87,14 @@ it("Apple の鍵がない環境では、署名せずに Apple を無効にする
 
   expect(apple).toMatchObject({ enabled: false });
   expect(mocks.getAppleClientSecret).not.toHaveBeenCalled();
+});
+
+it("アカウントの削除を有効にし、削除の前に Apple のトークンを取り消す", async () => {
+  const env = { APPLE_CLIENT_ID: "client-id" };
+  const { deleteUser } = createOptions(env).user;
+
+  await deleteUser.beforeDelete({ id: "user-1" });
+
+  expect(deleteUser.enabled).toBe(true);
+  expect(mocks.revokeAppleToken).toHaveBeenCalledWith({}, env, "user-1");
 });

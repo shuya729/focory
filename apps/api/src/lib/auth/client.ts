@@ -8,6 +8,7 @@ import type { DbClient } from "../db/client";
 import { authSchema, messages } from "../db/schema";
 import type { RedisClient } from "../redis/client";
 import { getAppleClientSecret } from "./apple-client-secret";
+import { revokeAppleToken } from "./revoke-apple-token";
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
 const SESSION_EXPIRES_IN_SECONDS = SECONDS_PER_DAY * 90;
@@ -58,6 +59,14 @@ export const createAuth = (
       google: {
         clientId: env.GOOGLE_CLIENT_ID,
         clientSecret: env.GOOGLE_CLIENT_SECRET,
+      },
+    },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          await revokeAppleToken(db, env, user.id);
+        },
       },
     },
     session: {
