@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   check,
   index,
@@ -29,10 +29,8 @@ export const archives = sqliteTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => v7()),
-    timerId: text("timer_id").references(() => timers.id, {
-      onDelete: "cascade",
-      onUpdate: "cascade",
-    }),
+    // 他の端末から取り込んだ記録のタイマーはこの端末にないため、外部キーにしない
+    timerId: text("timer_id"),
     startAt: integer("start_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -46,22 +44,14 @@ export const archives = sqliteTable(
       .notNull()
       .default(sql`(unixepoch())`)
       .$onUpdate(() => new Date()),
+    // 最後にサーバーへ送った（または取り込んだ）ときの updated_at。updated_at と違えば未送信
+    syncedUpdatedAt: integer("synced_updated_at", { mode: "timestamp" }),
   },
   (table) => [
-    check("start_at_before_end_at", sql`${table.startAt} <= ${table.endAt}`),
+    // 列名を表名で修飾すると、テーブルを作り直すマイグレーションのリネームで壊れる
+    check("start_at_before_end_at", sql`"start_at" <= "end_at"`),
     index("archives_timer_id_idx").on(table.timerId),
     index("archives_start_at_idx").on(table.startAt),
     index("archives_end_at_idx").on(table.endAt),
   ]
 );
-
-export const timersRelations = relations(timers, ({ many }) => ({
-  archives: many(archives),
-}));
-
-export const archivesRelations = relations(archives, ({ one }) => ({
-  timer: one(timers, {
-    fields: [archives.timerId],
-    references: [timers.id],
-  }),
-}));
