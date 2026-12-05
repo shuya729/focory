@@ -1,6 +1,8 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -60,14 +62,39 @@ export const accounts = pgTable(
   (table) => [index("accounts_userId_idx").on(table.userId)]
 );
 
-export const pushTokens = pgTable(
-  "push_tokens",
+export const sessions = pgTable(
+  "sessions",
   {
     id: uuid("id").primaryKey().default(sql`uuidv7()`),
     token: text("token").notNull().unique(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)]
+);
+
+export const pushTokens = pgTable(
+  "push_tokens",
+  {
+    id: uuid("id").primaryKey().default(sql`uuidv7()`),
+    token: text("token").notNull().unique(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => sessions.id, {
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
@@ -79,7 +106,7 @@ export const pushTokens = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("push_tokens_user_id_idx").on(table.userId)]
+  (table) => [index("push_tokens_session_id_idx").on(table.sessionId)]
 );
 
 export const messageTypeEnum = pgEnum("message_type", [
@@ -135,10 +162,66 @@ export const contacts = pgTable("contacts", {
     .notNull(),
 });
 
+export const archives = pgTable(
+  "archives",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    timerId: uuid("timer_id"),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+    clientUpdatedAt: timestamp("client_updated_at", {
+      withTimezone: true,
+    }).notNull(),
+    version: bigint("version", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "archives_start_at_before_end_at",
+      sql`${table.startAt} <= ${table.endAt}`
+    ),
+    index("archives_user_id_version_id_idx").on(
+      table.userId,
+      table.version,
+      table.id
+    ),
+  ]
+);
+
+export const syncStates = pgTable("sync_states", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  version: bigint("version", { mode: "number" }).notNull().default(0),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
+  sessions: many(sessions),
   messages: many(messages),
-  pushTokens: many(pushTokens),
+  archives: many(archives),
+}));
+
+export const archivesRelations = relations(archives, ({ one }) => ({
+  user: one(users, {
+    fields: [archives.userId],
+    references: [users.id],
+  }),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -149,9 +232,9 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 }));
 
 export const pushTokensRelations = relations(pushTokens, ({ one }) => ({
-  user: one(users, {
-    fields: [pushTokens.userId],
-    references: [users.id],
+  session: one(sessions, {
+    fields: [pushTokens.sessionId],
+    references: [sessions.id],
   }),
 }));
 
@@ -162,7 +245,16 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
 }));
 
+export const sessionsRelations = relations(sessions, ({ one, many }) => ({
+  user: one(users, {
+    fields: [sessions.userId],
+    references: [users.id],
+  }),
+  pushTokens: many(pushTokens),
+}));
+
 export const authSchema = {
   users,
   accounts,
+  sessions,
 };

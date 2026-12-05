@@ -123,6 +123,10 @@ const caseReducers: {
     state.status === "restoring" || state.status === "running"
       ? state
       : { status: "idle", durationSeconds },
+  discarded: (state, { durationSeconds }) =>
+    state.status === "restoring" || state.status === "running"
+      ? state
+      : { status: "idle", durationSeconds },
 };
 
 export function timerReducer(

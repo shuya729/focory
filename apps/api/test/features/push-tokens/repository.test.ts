@@ -7,7 +7,7 @@ describe("upsertPushToken", () => {
   it("token の upsert を実行する", async () => {
     const storedPushToken = {
       token: "ExponentPushToken[abc123]",
-      userId: "user-1",
+      sessionId: "session-1",
     };
     const returning = vi
       .fn()
@@ -23,7 +23,7 @@ describe("upsertPushToken", () => {
     });
     const result = await upsertPushToken(
       { insert } as unknown as DbClient,
-      storedPushToken.userId,
+      storedPushToken.sessionId,
       storedPushToken.token
     );
 
@@ -31,7 +31,7 @@ describe("upsertPushToken", () => {
     expect(values).toHaveBeenCalledWith(
       expect.objectContaining({
         token: storedPushToken.token,
-        userId: storedPushToken.userId,
+        sessionId: storedPushToken.sessionId,
       })
     );
     expect(onConflictDoUpdate).toHaveBeenCalled();

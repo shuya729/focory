@@ -1,59 +1,15 @@
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import { useEffect, useRef, useState } from "react";
-import { authClient } from "@/lib/auth/client";
+import { useEffect } from "react";
+import { ensureSession } from "@/lib/auth/ensure-session";
 import { db, migrations } from "@/lib/db/client";
 
 export function useAppBootstrap() {
-  const { error: migrationError, success: isDatabaseReady } = useMigrations(
-    db,
-    migrations
-  );
-  const authenticationRef = useRef<Promise<void> | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authenticationError, setAuthenticationError] = useState<Error | null>(
-    null
-  );
+  const { error, success: isReady } = useMigrations(db, migrations);
 
   useEffect(() => {
-    if (!isDatabaseReady || migrationError) {
-      return;
-    }
-    let isMounted = true;
-    // StrictMode の effect 再実行でも同じ認証処理の結果を待つ。
-    authenticationRef.current ??= (async () => {
-      const session = await authClient.getSession();
-      if (session.error) {
-        throw session.error;
-      }
-      if (session.data) {
-        return;
-      }
-      const result = await authClient.signIn.anonymous();
-      if (result.error) {
-        throw result.error;
-      }
-    })();
-    authenticationRef.current.then(
-      () => {
-        if (isMounted) {
-          setIsAuthenticated(true);
-        }
-      },
-      (error: unknown) => {
-        if (isMounted) {
-          setAuthenticationError(
-            error instanceof Error ? error : new Error("認証に失敗しました。")
-          );
-        }
-      }
-    );
-    return () => {
-      isMounted = false;
-    };
-  }, [isDatabaseReady, migrationError]);
+    // 画面は端末内の SQLite だけで表示できるので、認証の結果は待たない
+    ensureSession();
+  }, []);
 
-  return {
-    error: migrationError ?? authenticationError,
-    isReady: isDatabaseReady && !migrationError && isAuthenticated,
-  };
+  return { error, isReady };
 }

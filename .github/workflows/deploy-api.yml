@@ -35,6 +35,12 @@ jobs:
       LLM_MODEL_ID: ${{ secrets.LLM_MODEL_ID }}
       EXPO_PUSH_SEND_URL: ${{ secrets.EXPO_PUSH_SEND_URL }}
       EXPO_PUSH_RECEIPTS_URL: ${{ secrets.EXPO_PUSH_RECEIPTS_URL }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      APPLE_CLIENT_ID: ${{ secrets.APPLE_CLIENT_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -75,3 +81,9 @@ jobs:
             LLM_MODEL_ID
             EXPO_PUSH_SEND_URL
             EXPO_PUSH_RECEIPTS_URL
+            GOOGLE_CLIENT_ID
+            GOOGLE_CLIENT_SECRET
+            APPLE_CLIENT_ID
+            APPLE_TEAM_ID
+            APPLE_KEY_ID
+            APPLE_PRIVATE_KEY

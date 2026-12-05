@@ -2,7 +2,7 @@ import type { DbClient } from "../../lib/db/client";
 import type { ExpoPushClient } from "../../lib/expo-push/client";
 import {
   deletePushToken,
-  findPushTokensByUserId,
+  findPushTokensBySessionId,
 } from "../push-tokens/repository";
 
 const DEVICE_NOT_REGISTERED_ERROR = "DeviceNotRegistered";
@@ -19,13 +19,14 @@ export interface PushNotificationDependencies {
 }
 
 // 通知は付随的な処理なので、失敗してもログに残すだけにする
-export async function sendPushNotificationToUser(
+// 通知はアプリを離れた端末だけに届けるため、リクエストしたセッションのトークンにだけ送る
+export async function sendPushNotificationToSession(
   { db, pushClient }: PushNotificationDependencies,
-  userId: string,
+  sessionId: string,
   notification: PushNotification
 ) {
   try {
-    const tokens = (await findPushTokensByUserId(db, userId)).map(
+    const tokens = (await findPushTokensBySessionId(db, sessionId)).map(
       ({ token }) => token
     );
     if (tokens.length === 0) {

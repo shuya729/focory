@@ -1,18 +1,25 @@
 import { useEffect, useRef } from "react";
 import { fetchClient } from "@/lib/api/client";
+import { authClient } from "@/lib/auth/client";
+import { ensureSession } from "@/lib/auth/ensure-session";
 import { getCurrentDevicePushToken } from "@/lib/notifications/client";
 import { showErrorToast } from "@/lib/toast";
 
+// サーバーはトークンをセッションに紐付けるので、セッションが変わるたびに登録し直す
 export function usePushTokenRegistration() {
-  const hasRequested = useRef(false);
+  const sessionId = authClient.useSession().data?.session.id;
+  const registeredSessionId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (hasRequested.current) {
+    if (!sessionId || registeredSessionId.current === sessionId) {
       return;
     }
-    hasRequested.current = true;
+    registeredSessionId.current = sessionId;
     const register = async () => {
       try {
+        if (!(await ensureSession())) {
+          return;
+        }
         const token = await getCurrentDevicePushToken();
         if (!token) {
           return;
@@ -28,5 +35,5 @@ export function usePushTokenRegistration() {
       }
     };
     register();
-  }, []);
+  }, [sessionId]);
 }

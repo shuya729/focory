@@ -19,6 +19,12 @@ declare namespace Cloudflare {
 		GCP_LOCATION: string;
 		LLM_MODEL_ID: string;
 		EXPO_PUSH_SEND_URL: string;
+		GOOGLE_CLIENT_ID: string;
+		GOOGLE_CLIENT_SECRET: string;
+		APPLE_CLIENT_ID: string;
+		APPLE_TEAM_ID: string;
+		APPLE_KEY_ID: string;
+		APPLE_PRIVATE_KEY: string;
 	}
 }
 interface CloudflareBindings extends Cloudflare.Env {}
@@ -26,7 +32,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CORS_ORIGIN" | "DATABASE_URL" | "REDIS_URL" | "REDIS_TOKEN" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "TRUSTED_ORIGIN" | "GCP_PROJECT_ID" | "GCP_API_KEY" | "GCP_LOCATION" | "LLM_MODEL_ID" | "EXPO_PUSH_SEND_URL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CORS_ORIGIN" | "DATABASE_URL" | "REDIS_URL" | "REDIS_TOKEN" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL" | "TRUSTED_ORIGIN" | "GCP_PROJECT_ID" | "GCP_API_KEY" | "GCP_LOCATION" | "LLM_MODEL_ID" | "EXPO_PUSH_SEND_URL" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "APPLE_CLIENT_ID" | "APPLE_TEAM_ID" | "APPLE_KEY_ID" | "APPLE_PRIVATE_KEY">> {}
 }
 
 // Begin runtime types

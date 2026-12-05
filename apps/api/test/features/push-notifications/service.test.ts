@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendPushNotificationToUser } from "../../../src/features/push-notifications/service";
+import { sendPushNotificationToSession } from "../../../src/features/push-notifications/service";
 import type { DbClient } from "../../../src/lib/db/client";
 
 const mocks = vi.hoisted(() => ({
-  findPushTokensByUserId: vi.fn(),
+  findPushTokensBySessionId: vi.fn(),
   deletePushToken: vi.fn(),
 }));
 vi.mock("../../../src/features/push-tokens/repository", () => ({
-  findPushTokensByUserId: mocks.findPushTokensByUserId,
+  findPushTokensBySessionId: mocks.findPushTokensBySessionId,
   deletePushToken: mocks.deletePushToken,
 }));
 
@@ -16,12 +16,12 @@ const TOKEN = "ExponentPushToken[token-1]";
 const db = {} as DbClient;
 
 const givenTokens = (tokens: string[]) => {
-  mocks.findPushTokensByUserId.mockResolvedValue(
+  mocks.findPushTokensBySessionId.mockResolvedValue(
     tokens.map((token) => ({ token }))
   );
 };
 
-describe("sendPushNotificationToUser", () => {
+describe("sendPushNotificationToSession", () => {
   beforeEach(() => {
     givenTokens([TOKEN]);
   });
@@ -30,17 +30,20 @@ describe("sendPushNotificationToUser", () => {
     givenTokens([]);
     const send = vi.fn();
 
-    await sendPushNotificationToUser(
+    await sendPushNotificationToSession(
       { db, pushClient: { send } },
-      "user-1",
+      "session-1",
       NOTIFICATION
     );
 
-    expect(mocks.findPushTokensByUserId).toHaveBeenCalledWith(db, "user-1");
+    expect(mocks.findPushTokensBySessionId).toHaveBeenCalledWith(
+      db,
+      "session-1"
+    );
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("ユーザーの全 token へ通知をまとめて送る", async () => {
+  it("セッションの全 token へ通知をまとめて送る", async () => {
     const otherToken = "ExponentPushToken[token-2]";
     givenTokens([TOKEN, otherToken]);
     const send = vi.fn().mockResolvedValue([
@@ -48,9 +51,9 @@ describe("sendPushNotificationToUser", () => {
       { status: "ok", id: "ticket-2" },
     ]);
 
-    await sendPushNotificationToUser(
+    await sendPushNotificationToSession(
       { db, pushClient: { send } },
-      "user-1",
+      "session-1",
       NOTIFICATION
     );
 
@@ -69,9 +72,9 @@ describe("sendPushNotificationToUser", () => {
         { status: "error", details: { error: "DeviceNotRegistered" } },
       ]);
 
-    await sendPushNotificationToUser(
+    await sendPushNotificationToSession(
       { db, pushClient: { send } },
-      "user-1",
+      "session-1",
       NOTIFICATION
     );
 
@@ -90,9 +93,9 @@ describe("sendPushNotificationToUser", () => {
       },
     ]);
 
-    await sendPushNotificationToUser(
+    await sendPushNotificationToSession(
       { db, pushClient: { send } },
-      "user-1",
+      "session-1",
       NOTIFICATION
     );
 
@@ -108,9 +111,9 @@ describe("sendPushNotificationToUser", () => {
     const send = vi.fn().mockRejectedValue(new Error("upstream unavailable"));
 
     await expect(
-      sendPushNotificationToUser(
+      sendPushNotificationToSession(
         { db, pushClient: { send } },
-        "user-1",
+        "session-1",
         NOTIFICATION
       )
     ).resolves.toBeUndefined();
@@ -121,7 +124,7 @@ describe("sendPushNotificationToUser", () => {
     [
       "token の取得",
       () =>
-        mocks.findPushTokensByUserId.mockRejectedValue(
+        mocks.findPushTokensBySessionId.mockRejectedValue(
           new Error(`params: ${TOKEN}`)
         ),
     ],
@@ -142,9 +145,9 @@ describe("sendPushNotificationToUser", () => {
       ]);
 
     await expect(
-      sendPushNotificationToUser(
+      sendPushNotificationToSession(
         { db, pushClient: { send } },
-        "user-1",
+        "session-1",
         NOTIFICATION
       )
     ).resolves.toBeUndefined();

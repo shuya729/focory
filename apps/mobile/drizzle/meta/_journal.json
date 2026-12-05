@@ -22,6 +22,13 @@
       "when": 1774960959230,
       "tag": "0002_lowly_molly_hayes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796448224626,
+      "tag": "0003_chubby_thaddeus_ross",
+      "breakpoints": true
     }
   ]
 }

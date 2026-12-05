@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { Textarea } from "@/components/ui/textarea";
+import { AccountSection } from "@/features/account/components/account-section";
 import {
   BEHAVIOR_OPTIONS,
   SETTINGS_LINKS,
@@ -136,6 +137,10 @@ export function SettingsScreen() {
                     </Fragment>
                   ))}
                 </Card>
+              </FormSection>
+
+              <FormSection label="アカウント">
+                <AccountSection />
               </FormSection>
             </View>
           </ScrollView>
