@@ -3,10 +3,10 @@ import { ThemeProvider } from "expo-router/react-navigation";
 import "@/global.css";
 import { PortalHost } from "@rn-primitives/portal";
 import { setNotificationHandler } from "expo-notifications";
-import { Stack } from "expo-router";
+import { type NativeStackNavigationOptions, Stack } from "expo-router";
 import { hide, preventAutoHideAsync } from "expo-splash-screen";
 import { useEffect } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toaster } from "@/components/toaster";
@@ -28,6 +28,21 @@ setNotificationHandler({
 export const unstable_settings = {
   anchor: "(tabs)",
 };
+
+// Android の formSheet は 2 つ目のホイールピッカーのスクロールを奪うため使わない
+const timerPickerModalOptions = Platform.select<NativeStackNavigationOptions>({
+  android: {
+    animation: "fade",
+    contentStyle: { backgroundColor: "transparent" },
+    presentation: "transparentModal",
+  },
+  default: {
+    contentStyle: { backgroundColor: THEME.light.background },
+    presentation: "formSheet",
+    sheetAllowedDetents: "fitToContents",
+    sheetCornerRadius: 24,
+  },
+});
 
 export default function RootLayout() {
   const { error, isReady } = useAppBootstrap();
@@ -60,12 +75,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen
               name="timer-picker-modal"
-              options={{
-                contentStyle: { backgroundColor: THEME.light.background },
-                presentation: "formSheet",
-                sheetAllowedDetents: "fitToContents",
-                sheetCornerRadius: 24,
-              }}
+              options={timerPickerModalOptions}
             />
           </Stack>
           <PortalHost />
