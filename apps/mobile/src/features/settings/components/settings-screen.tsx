@@ -123,6 +123,10 @@ export function SettingsScreen() {
                 </View>
               </FormSection>
 
+              <FormSection label="アカウント">
+                <AccountSection />
+              </FormSection>
+
               <FormSection label="リンク">
                 <Card className="gap-0 overflow-hidden rounded-xl border-0 bg-secondary py-0 shadow-none">
                   {SETTINGS_LINKS.map((settingLink, index) => (
@@ -137,10 +141,6 @@ export function SettingsScreen() {
                     </Fragment>
                   ))}
                 </Card>
-              </FormSection>
-
-              <FormSection label="アカウント">
-                <AccountSection />
               </FormSection>
             </View>
           </ScrollView>
