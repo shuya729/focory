@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
@@ -11,14 +10,12 @@ import {
   signInWithProvider,
   signOut,
 } from "@/features/account/account-actions";
+import { SignInButton } from "@/features/account/components/sign-in-button";
 import { authClient } from "@/lib/auth/client";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/utils/cn";
 
-const SIGN_IN_OPTIONS: { label: string; provider: SignInProvider }[] = [
-  { label: "Apple でサインイン", provider: "apple" },
-  { label: "Google でサインイン", provider: "google" },
-];
+const SIGN_IN_PROVIDERS: SignInProvider[] = ["apple", "google"];
 const TIMER_RUNNING_MESSAGE = "タイマーを止めてからもう一度お試しください";
 
 export function AccountSection() {
@@ -95,18 +92,15 @@ export function AccountSection() {
         <Text className="text-muted-foreground text-xs leading-5">
           サインインすると、ほかの端末と記録を同期できます
         </Text>
-        {SIGN_IN_OPTIONS.map(({ label, provider }) => (
-          <Button
-            className="h-11 rounded-xl shadow-none"
+        {SIGN_IN_PROVIDERS.map((provider) => (
+          <SignInButton
             disabled={isBusy}
             key={provider}
             onPress={() => {
               handleSignIn(provider);
             }}
-            variant="secondary"
-          >
-            <Text className="font-medium text-sm">{label}</Text>
-          </Button>
+            provider={provider}
+          />
         ))}
       </View>
     );
