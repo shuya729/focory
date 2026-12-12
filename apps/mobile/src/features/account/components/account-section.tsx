@@ -89,7 +89,7 @@ export function AccountSection() {
   if (!user || user.isAnonymous) {
     return (
       <View className="gap-2.5">
-        <Text className="text-muted-foreground text-xs leading-5">
+        <Text className="text-foreground/70 text-sm leading-5">
           サインインすると、ほかの端末と記録を同期できます
         </Text>
         {SIGN_IN_PROVIDERS.map((provider) => (
@@ -109,7 +109,7 @@ export function AccountSection() {
   return (
     <Card className="gap-0 overflow-hidden rounded-xl border-0 bg-secondary py-0 shadow-none">
       <View className="h-12 justify-center px-4">
-        <Text className="text-muted-foreground text-sm" numberOfLines={1}>
+        <Text className="text-foreground/70 text-sm" numberOfLines={1}>
           {user.email}
         </Text>
       </View>
