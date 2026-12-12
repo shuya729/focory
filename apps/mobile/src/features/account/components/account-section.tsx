@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
@@ -11,14 +10,12 @@ import {
   signInWithProvider,
   signOut,
 } from "@/features/account/account-actions";
+import { SignInButton } from "@/features/account/components/sign-in-button";
 import { authClient } from "@/lib/auth/client";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/utils/cn";
 
-const SIGN_IN_OPTIONS: { label: string; provider: SignInProvider }[] = [
-  { label: "Apple でサインイン", provider: "apple" },
-  { label: "Google でサインイン", provider: "google" },
-];
+const SIGN_IN_PROVIDERS: SignInProvider[] = ["apple", "google"];
 const TIMER_RUNNING_MESSAGE = "タイマーを止めてからもう一度お試しください";
 
 export function AccountSection() {
@@ -92,21 +89,18 @@ export function AccountSection() {
   if (!user || user.isAnonymous) {
     return (
       <View className="gap-2.5">
-        <Text className="text-muted-foreground text-xs leading-5">
+        <Text className="text-foreground/70 text-sm leading-5">
           サインインすると、ほかの端末と記録を同期できます
         </Text>
-        {SIGN_IN_OPTIONS.map(({ label, provider }) => (
-          <Button
-            className="h-11 rounded-xl shadow-none"
+        {SIGN_IN_PROVIDERS.map((provider) => (
+          <SignInButton
             disabled={isBusy}
             key={provider}
             onPress={() => {
               handleSignIn(provider);
             }}
-            variant="secondary"
-          >
-            <Text className="font-medium text-sm">{label}</Text>
-          </Button>
+            provider={provider}
+          />
         ))}
       </View>
     );
@@ -115,7 +109,7 @@ export function AccountSection() {
   return (
     <Card className="gap-0 overflow-hidden rounded-xl border-0 bg-secondary py-0 shadow-none">
       <View className="h-12 justify-center px-4">
-        <Text className="text-muted-foreground text-sm" numberOfLines={1}>
+        <Text className="text-foreground/70 text-sm" numberOfLines={1}>
           {user.email}
         </Text>
       </View>
